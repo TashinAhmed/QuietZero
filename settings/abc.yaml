@@ -1,0 +1,16 @@
+abc:
+  colony_size: 10 # Number of employed bees (and onlooker bees)
+  limit: 5        # How many tries before a food source is abandoned
+  max_iterations: 5 # A full cycle of employed, onlooker, and scout phases
+  search_space:
+    conv2d:
+      filters: [16, 32, 64]
+      kernel_size: [3, 5]
+    pool2d:
+      pool_size: [2]
+    dense:
+      units: [64, 128, 256]
+
+training:
+  batch_size: 128
+  epochs: 5

@@ -1,0 +1,126 @@
+(torch-nightly) zaxhyperson@RADIATOR-V deepswarm_2.0 % python run_search.py
+MNIST dataset loaded.
+Using cpu for training.
+Starting architecture search at 2025-08-24 01:46:37
+Ant 1/10 | Reward (Accuracy): 98.54% | Best Reward: 98.54%
+Ant 2/10 | Reward (Accuracy): 98.91% | Best Reward: 98.91%
+Ant 3/10 | Reward (Accuracy): 98.94% | Best Reward: 98.94%
+Ant 4/10 | Reward (Accuracy): 98.93% | Best Reward: 98.94%
+Ant 5/10 | Reward (Accuracy): 98.50% | Best Reward: 98.94%
+Ant 6/10 | Reward (Accuracy): 99.06% | Best Reward: 99.06%
+Ant 7/10 | Reward (Accuracy): 98.71% | Best Reward: 99.06%
+Ant 8/10 | Reward (Accuracy): 99.08% | Best Reward: 99.08%
+Ant 9/10 | Reward (Accuracy): 98.86% | Best Reward: 99.08%
+Ant 10/10 | Reward (Accuracy): 98.48% | Best Reward: 99.08%
+
+Architecture search finished at 2025-08-24 02:13:16
+Best architecture found with reward: 99.08%
+Best topology: [{'type': 'conv2d', 'filters': 64, 'kernel_size': 3, 'activation': 'relu'}, {'type': 'pool2d', 'pool_size': 2}, {'type': 'conv2d', 'filters': 64, 'kernel_size': 3, 'activation': 'relu'}, {'type': 'pool2d', 'pool_size': 2}, {'type': 'flatten'}, {'type': 'dense', 'units': 128, 'activation': 'softmax'}, {'type': 'dense', 'units': 256, 'activation': 'softmax'}]
+
+Search complete!
+Best reward (accuracy): 99.08%
+Best topology found:
+{'type': 'conv2d', 'filters': 64, 'kernel_size': 3, 'activation': 'relu'}
+{'type': 'pool2d', 'pool_size': 2}
+{'type': 'conv2d', 'filters': 64, 'kernel_size': 3, 'activation': 'relu'}
+{'type': 'pool2d', 'pool_size': 2}
+{'type': 'flatten'}
+{'type': 'dense', 'units': 128, 'activation': 'softmax'}
+{'type': 'dense', 'units': 256, 'activation': 'softmax'}
+(torch-nightly) zaxhyperson@RADIATOR-V deepswarm_2.0 % python run_search_pso.py 
+MNIST dataset loaded.
+Using cpu for training.
+Starting architecture search with ParticleSwarm at 2025-08-24 02:39:06
+Iteration 1 | Reward (Accuracy): 99.11% | Swarm Best Reward: 99.11%
+Iteration 2 | Reward (Accuracy): 98.52% | Swarm Best Reward: 99.11%
+Iteration 3 | Reward (Accuracy): 98.97% | Swarm Best Reward: 99.11%
+Iteration 4 | Reward (Accuracy): 99.06% | Swarm Best Reward: 99.11%
+Iteration 5 | Reward (Accuracy): 98.90% | Swarm Best Reward: 99.11%
+Iteration 6 | Reward (Accuracy): 99.06% | Swarm Best Reward: 99.11%
+Iteration 7 | Reward (Accuracy): 98.80% | Swarm Best Reward: 99.11%
+Iteration 8 | Reward (Accuracy): 99.14% | Swarm Best Reward: 99.14%
+Iteration 9 | Reward (Accuracy): 99.00% | Swarm Best Reward: 99.14%
+Iteration 10 | Reward (Accuracy): 99.02% | Swarm Best Reward: 99.14%
+Iteration 11 | Reward (Accuracy): 99.26% | Swarm Best Reward: 99.26%
+Iteration 12 | Reward (Accuracy): 98.90% | Swarm Best Reward: 99.26%
+Iteration 13 | Reward (Accuracy): 98.90% | Swarm Best Reward: 99.26%
+Iteration 14 | Reward (Accuracy): 99.06% | Swarm Best Reward: 99.26%
+Iteration 15 | Reward (Accuracy): 98.85% | Swarm Best Reward: 99.26%
+Iteration 16 | Reward (Accuracy): 99.16% | Swarm Best Reward: 99.26%
+Iteration 17 | Reward (Accuracy): 99.01% | Swarm Best Reward: 99.26%
+Iteration 18 | Reward (Accuracy): 98.93% | Swarm Best Reward: 99.26%
+Iteration 19 | Reward (Accuracy): 99.13% | Swarm Best Reward: 99.26%
+Iteration 20 | Reward (Accuracy): 99.22% | Swarm Best Reward: 99.26%
+Iteration 21 | Reward (Accuracy): 98.96% | Swarm Best Reward: 99.26%
+Iteration 22 | Reward (Accuracy): 99.23% | Swarm Best Reward: 99.26%
+Iteration 23 | Reward (Accuracy): 98.64% | Swarm Best Reward: 99.26%
+Iteration 24 | Reward (Accuracy): 99.17% | Swarm Best Reward: 99.26%
+Iteration 25 | Reward (Accuracy): 99.19% | Swarm Best Reward: 99.26%
+Iteration 26 | Reward (Accuracy): 99.20% | Swarm Best Reward: 99.26%
+Iteration 27 | Reward (Accuracy): 99.00% | Swarm Best Reward: 99.26%
+Iteration 28 | Reward (Accuracy): 98.95% | Swarm Best Reward: 99.26%
+Iteration 29 | Reward (Accuracy): 99.01% | Swarm Best Reward: 99.26%
+Iteration 30 | Reward (Accuracy): 99.26% | Swarm Best Reward: 99.26%
+Iteration 31 | Reward (Accuracy): 99.05% | Swarm Best Reward: 99.26%
+Iteration 32 | Reward (Accuracy): 99.04% | Swarm Best Reward: 99.26%
+Iteration 33 | Reward (Accuracy): 99.05% | Swarm Best Reward: 99.26%
+Iteration 34 | Reward (Accuracy): 98.91% | Swarm Best Reward: 99.26%
+Iteration 35 | Reward (Accuracy): 99.03% | Swarm Best Reward: 99.26%
+Iteration 36 | Reward (Accuracy): 99.22% | Swarm Best Reward: 99.26%
+Iteration 37 | Reward (Accuracy): 98.69% | Swarm Best Reward: 99.26%
+Iteration 38 | Reward (Accuracy): 99.31% | Swarm Best Reward: 99.31%
+Iteration 39 | Reward (Accuracy): 99.07% | Swarm Best Reward: 99.31%
+Iteration 40 | Reward (Accuracy): 99.17% | Swarm Best Reward: 99.31%
+Iteration 41 | Reward (Accuracy): 98.78% | Swarm Best Reward: 99.31%
+Iteration 42 | Reward (Accuracy): 99.23% | Swarm Best Reward: 99.31%
+Iteration 43 | Reward (Accuracy): 99.05% | Swarm Best Reward: 99.31%
+Iteration 44 | Reward (Accuracy): 99.01% | Swarm Best Reward: 99.31%
+Iteration 45 | Reward (Accuracy): 99.23% | Swarm Best Reward: 99.31%
+Iteration 46 | Reward (Accuracy): 98.95% | Swarm Best Reward: 99.31%
+Iteration 47 | Reward (Accuracy): 99.19% | Swarm Best Reward: 99.31%
+Iteration 48 | Reward (Accuracy): 99.19% | Swarm Best Reward: 99.31%
+Iteration 49 | Reward (Accuracy): 99.14% | Swarm Best Reward: 99.31%
+Iteration 50 | Reward (Accuracy): 99.08% | Swarm Best Reward: 99.31%
+Iteration 51 | Reward (Accuracy): 99.18% | Swarm Best Reward: 99.31%
+
+Architecture search finished at 2025-08-24 06:17:35
+Best architecture found with reward: 99.31%
+Best topology: [{'type': 'conv2d', 'filters': 32, 'kernel_size': 5}, {'type': 'pool2d', 'pool_size': 2}, {'type': 'conv2d', 'filters': 32, 'kernel_size': 5}, {'type': 'pool2d', 'pool_size': 2}, {'type': 'dense', 'units': 256}, {'type': 'dense', 'units': 256}]
+
+Search complete!
+Best reward (accuracy): 99.31%
+Best topology found:
+{'type': 'conv2d', 'filters': 32, 'kernel_size': 5}
+{'type': 'pool2d', 'pool_size': 2}
+{'type': 'conv2d', 'filters': 32, 'kernel_size': 5}
+{'type': 'pool2d', 'pool_size': 2}
+{'type': 'dense', 'units': 256}
+{'type': 'dense', 'units': 256}
+(torch-nightly) zaxhyperson@RADIATOR-V deepswarm_2.0 % >....                                        
+Iteration 40 | Reward (Accuracy): 99.17% | Swarm Best Reward: 99.31%
+Iteration 41 | Reward (Accuracy): 98.78% | Swarm Best Reward: 99.31%
+Iteration 42 | Reward (Accuracy): 99.23% | Swarm Best Reward: 99.31%
+Iteration 43 | Reward (Accuracy): 99.05% | Swarm Best Reward: 99.31%
+Iteration 44 | Reward (Accuracy): 99.01% | Swarm Best Reward: 99.31%
+Iteration 45 | Reward (Accuracy): 99.23% | Swarm Best Reward: 99.31%
+Iteration 46 | Reward (Accuracy): 98.95% | Swarm Best Reward: 99.31%
+Iteration 47 | Reward (Accuracy): 99.19% | Swarm Best Reward: 99.31%
+Iteration 48 | Reward (Accuracy): 99.19% | Swarm Best Reward: 99.31%
+Iteration 49 | Reward (Accuracy): 99.14% | Swarm Best Reward: 99.31%
+Iteration 50 | Reward (Accuracy): 99.08% | Swarm Best Reward: 99.31%
+Iteration 51 | Reward (Accuracy): 99.18% | Swarm Best Reward: 99.31%
+
+Architecture search finished at 2025-08-24 06:17:35
+Best architecture found with reward: 99.31%
+Best topology: [{'type': 'conv2d', 'filters': 32, 'kernel_size': 5}, {'type': 'pool2d', 'pool_size': 2}, {'type': 'conv2d', 'filters': 32, 'kernel_size': 5}, {'type': 'pool2d', 'pool_size': 2}, {'type': 'dense', 'units': 256}, {'type': 'dense', 'units': 256}]
+
+Search complete!
+Best reward (accuracy): 99.31%
+Best topology found:
+{'type': 'conv2d', 'filters': 32, 'kernel_size': 5}
+{'type': 'pool2d', 'pool_size': 2}
+{'type': 'conv2d', 'filters': 32, 'kernel_size': 5}
+{'type': 'pool2d', 'pool_size': 2}
+{'type': 'dense', 'units': 256}
+{'type': 'dense', 'units': 256}
+(torch-nightly) zaxhyperson@RADIATOR-V deepswarm_2.0 % 
