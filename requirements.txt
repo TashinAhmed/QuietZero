@@ -1,4 +1,9 @@
-pyyaml
-numpy
-torch
-torchvision
+# Core dependencies
+pyyaml>=5.0
+numpy>=1.19.0
+torch>=1.7.0
+torchvision>=0.8.0
+
+# Optional: TensorBoard for logging
+# Install with: pip install quietzero[tensorboard]
+# tensorboard>=2.4.0

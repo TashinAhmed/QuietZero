@@ -1,0 +1,392 @@
+[
+  {
+    "dataset": "cifar10",
+    "algorithm": "aco",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 32.08,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "flatten"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 512,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 22.971254110336304,
+    "time_per_evaluation": 1.1485627055168153,
+    "timestamp": "2026-03-05T17:36:49.983893",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "pso",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 34.5,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "leaky_relu"
+      }
+    ],
+    "total_time": 685.8387739658356,
+    "time_per_evaluation": 34.29193869829178,
+    "timestamp": "2026-03-05T17:48:17.499884",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "abc",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 35.6,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 128,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 128,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 512,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 512,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 1115.0681838989258,
+    "time_per_evaluation": 55.753409194946286,
+    "timestamp": "2026-03-05T18:06:54.400397",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "gwo",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 34.36,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 512,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 512,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 368.4529139995575,
+    "time_per_evaluation": 18.422645699977874,
+    "timestamp": "2026-03-05T18:13:04.782915",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "woa",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 34.01,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 331.8824439048767,
+    "time_per_evaluation": 16.594122195243834,
+    "timestamp": "2026-03-05T18:18:38.666781",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "cs",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 33.03,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 703.7214238643646,
+    "time_per_evaluation": 35.18607119321823,
+    "timestamp": "2026-03-05T18:30:24.052605",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "fa",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 39.61,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "leaky_relu"
+      }
+    ],
+    "total_time": 5217.73782992363,
+    "time_per_evaluation": 260.8868914961815,
+    "timestamp": "2026-03-05T19:57:23.454381",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "ba",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 34.73,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 578.2412548065186,
+    "time_per_evaluation": 28.91206274032593,
+    "timestamp": "2026-03-05T20:07:03.383462",
+    "convergence_history": []
+  },
+  {
+    "dataset": "cifar10",
+    "algorithm": "mfo",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 32.55,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "leaky_relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 526.274572134018,
+    "time_per_evaluation": 26.3137286067009,
+    "timestamp": "2026-03-05T20:15:51.329258",
+    "convergence_history": []
+  }
+]

@@ -1,0 +1,22 @@
+# settings/cifar10_default.yaml
+
+aco:
+  ant_count: 5
+  max_iterations: 10
+  alpha: 1.0
+  beta: 1.0
+  rho: 0.1
+  q: 1.0
+  search_space:
+    conv2d:
+      filters: [32, 64, 128] # Increased filter options for CIFAR-10
+      kernel_size: [3, 5]
+      activation: ['relu']
+    pool2d:
+      pool_size: [2]
+    dense:
+      units: [128, 256, 512] # Increased units for denser layers
+      activation: ['relu', 'softmax']
+training:
+  batch_size: 128
+  epochs: 5

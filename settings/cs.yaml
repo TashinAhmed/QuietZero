@@ -1,0 +1,27 @@
+# Cuckoo Search (CS) Configuration
+# Reference: Yang, X. S., & Deb, S. (2009)
+# Cuckoo search via Lévy flights. World Congress on Nature & Biologically Inspired Computing, 210-214.
+
+cs:
+  population_size: 10     # Number of nests
+  max_iterations: 5       # Maximum number of iterations
+  pa: 0.25                # Abandonment probability (fraction of worst nests)
+  beta: 1.5               # Lévy flight exponent (0-2)
+  search_space:
+    conv2d:
+      filters: [16, 32, 64]
+      kernel_size: [3, 5]
+      activation: ['relu', 'tanh']
+    pool2d:
+      pool_size: [2]
+      type: ['max', 'avg']
+    dense:
+      units: [64, 128, 256]
+      activation: ['relu', 'tanh']
+    dropout:
+      rate: [0.25, 0.5]
+
+training:
+  batch_size: 128
+  epochs: 5
+  learning_rate: 0.001

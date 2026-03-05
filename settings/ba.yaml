@@ -1,0 +1,31 @@
+# Bat Algorithm (BA) Configuration
+# Reference: Yang, X. S. (2010)
+# A new metaheuristic bat-inspired algorithm. Studies in Computational Intelligence, 284, 65-74.
+
+ba:
+  population_size: 10     # Number of bats
+  max_iterations: 5       # Maximum number of iterations
+  fmin: 0.0               # Minimum frequency
+  fmax: 2.0               # Maximum frequency
+  alpha: 0.9              # Loudness decay rate
+  gamma: 0.9              # Pulse rate increase rate
+  initial_loudness: 1.0   # Initial loudness (A0)
+  initial_pulse_rate: 0.5 # Initial pulse rate (r0)
+  search_space:
+    conv2d:
+      filters: [16, 32, 64]
+      kernel_size: [3, 5]
+      activation: ['relu', 'tanh']
+    pool2d:
+      pool_size: [2]
+      type: ['max', 'avg']
+    dense:
+      units: [64, 128, 256]
+      activation: ['relu', 'tanh']
+    dropout:
+      rate: [0.25, 0.5]
+
+training:
+  batch_size: 128
+  epochs: 5
+  learning_rate: 0.001

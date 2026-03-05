@@ -1,0 +1,392 @@
+[
+  {
+    "dataset": "mnist",
+    "algorithm": "aco",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 90.04,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "tanh"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "flatten"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "tanh"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "tanh"
+      }
+    ],
+    "total_time": 11.355305194854736,
+    "time_per_evaluation": 0.5677652597427368,
+    "timestamp": "2026-03-05T15:11:40.763223",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "pso",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 89.79,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 3,
+        "activation": "relu"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 133.03931188583374,
+    "time_per_evaluation": 6.651965594291687,
+    "timestamp": "2026-03-05T15:13:53.891279",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "abc",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 92.04,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "tanh"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "tanh"
+      }
+    ],
+    "total_time": 330.7767298221588,
+    "time_per_evaluation": 16.53883649110794,
+    "timestamp": "2026-03-05T15:19:24.733889",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "gwo",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 92.38,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "tanh"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "tanh"
+      }
+    ],
+    "total_time": 175.11206889152527,
+    "time_per_evaluation": 8.755603444576263,
+    "timestamp": "2026-03-05T15:22:19.920891",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "woa",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 90.27,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 32,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 126.85422992706299,
+    "time_per_evaluation": 6.342711496353149,
+    "timestamp": "2026-03-05T15:24:26.833224",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "cs",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 92.46,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "max",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "tanh"
+      },
+      {
+        "type": "dense",
+        "units": 128,
+        "activation": "tanh"
+      }
+    ],
+    "total_time": 158.26005482673645,
+    "time_per_evaluation": 7.913002741336823,
+    "timestamp": "2026-03-05T15:27:05.169420",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "fa",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 92.27,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "relu"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "relu"
+      }
+    ],
+    "total_time": 1731.3236918449402,
+    "time_per_evaluation": 86.56618459224701,
+    "timestamp": "2026-03-05T15:55:56.550757",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "ba",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 92.42,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "tanh"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "tanh"
+      }
+    ],
+    "total_time": 185.8310878276825,
+    "time_per_evaluation": 9.291554391384125,
+    "timestamp": "2026-03-05T15:59:02.488791",
+    "convergence_history": []
+  },
+  {
+    "dataset": "mnist",
+    "algorithm": "mfo",
+    "max_evaluations": 20,
+    "epochs": 2,
+    "best_reward": 91.85,
+    "best_topology": [
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "conv2d",
+        "filters": 64,
+        "kernel_size": 5,
+        "activation": "tanh"
+      },
+      {
+        "type": "avg",
+        "pool_size": 2
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "tanh"
+      },
+      {
+        "type": "dense",
+        "units": 256,
+        "activation": "tanh"
+      }
+    ],
+    "total_time": 136.767245054245,
+    "time_per_evaluation": 6.838362252712249,
+    "timestamp": "2026-03-05T16:01:19.317658",
+    "convergence_history": []
+  }
+]

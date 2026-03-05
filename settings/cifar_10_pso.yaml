@@ -1,0 +1,20 @@
+# settings/cifar10_pso.yaml
+
+pso:
+  swarm_size: 10
+  max_iterations: 5
+  inertia: 0.7
+  cognition: 1.5
+  social: 1.5
+  search_space:
+    conv2d:
+      filters: [32, 64, 128]
+      kernel_size: [3, 5]
+    pool2d:
+      pool_size: [2]
+    dense:
+      units: [128, 256, 512]
+
+training:
+  batch_size: 128
+  epochs: 5

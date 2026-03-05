@@ -1,0 +1,63 @@
+[tool.poetry]
+name = "quietzero"
+version = "0.1.0"
+description = "Neural Architecture Search with Swarm Intelligence Algorithms"
+authors = ["Tashin Ahmed"]
+license = "MIT"
+readme = "README.md"
+homepage = "https://github.com/TashinAhmed/QuietZero"
+repository = "https://github.com/TashinAhmed/QuietZero"
+keywords = [
+    "neural architecture search",
+    "nas",
+    "swarm intelligence",
+    "optimization",
+    "deep learning",
+    "machine learning",
+    "ant colony optimization",
+    "particle swarm optimization",
+    "artificial bee colony",
+    "pytorch",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+packages = [{include = "deepswarm"}]
+
+[tool.poetry.dependencies]
+python = ">=3.9,<3.13"
+pyyaml = "^6.0"
+numpy = ">=1.21.0,<2.0"
+torch = [
+    {version = ">=1.9.0,<2.5.0", python = ">=3.9,<3.10"},
+    {version = ">=1.9.0", python = ">=3.10"}
+]
+torchvision = [
+    {version = ">=0.10.0,<0.20.0", python = ">=3.9,<3.10"},
+    {version = ">=0.10.0", python = ">=3.10"}
+]
+matplotlib = "^3.5.0"
+tensorboard = "^2.10.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.0"
+black = "^23.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 88
+target-version = ['py38', 'py39', 'py310', 'py311']

@@ -1,0 +1,25 @@
+# Grey Wolf Optimizer (GWO) Configuration
+# Reference: Mirjalili, S., Mirjalili, S. M., & Lewis, A. (2014)
+# Grey wolf optimizer. Advances in Engineering Software, 69, 46-61.
+
+gwo:
+  pack_size: 10           # Number of wolves in the pack
+  max_iterations: 5       # Maximum number of iterations
+  search_space:
+    conv2d:
+      filters: [16, 32, 64]
+      kernel_size: [3, 5]
+      activation: ['relu', 'tanh']
+    pool2d:
+      pool_size: [2]
+      type: ['max', 'avg']
+    dense:
+      units: [64, 128, 256]
+      activation: ['relu', 'tanh']
+    dropout:
+      rate: [0.25, 0.5]
+
+training:
+  batch_size: 128
+  epochs: 5
+  learning_rate: 0.001

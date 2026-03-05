@@ -6,8 +6,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from deepswarm.deepswarm import DeepSwarm
-from deepswarm.backends.pytorch_backend import PyTorchBackend
+from deepswarm import DeepSwarm, PyTorchBackend
 
 class Dataset:
     pass

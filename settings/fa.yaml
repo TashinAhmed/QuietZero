@@ -1,0 +1,28 @@
+# Firefly Algorithm (FA) Configuration
+# Reference: Yang, X. S. (2008)
+# Nature-Inspired Metaheuristic Algorithms. Luniver Press.
+
+fa:
+  population_size: 10     # Number of fireflies
+  max_iterations: 5       # Maximum number of iterations
+  alpha: 0.2              # Randomization parameter
+  beta0: 1.0              # Base attractiveness at r=0
+  gamma: 1.0              # Light absorption coefficient
+  search_space:
+    conv2d:
+      filters: [16, 32, 64]
+      kernel_size: [3, 5]
+      activation: ['relu', 'tanh']
+    pool2d:
+      pool_size: [2]
+      type: ['max', 'avg']
+    dense:
+      units: [64, 128, 256]
+      activation: ['relu', 'tanh']
+    dropout:
+      rate: [0.25, 0.5]
+
+training:
+  batch_size: 128
+  epochs: 5
+  learning_rate: 0.001
