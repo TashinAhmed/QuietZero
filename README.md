@@ -527,16 +527,6 @@ If you use QuietZero in your research, please cite:
 
 This project is based on [DeepSwarm](https://github.com/Pattio/DeepSwarm) by Pattio.
 
-```bibtex
-@misc{deepswarm2019,
-  author = {Pattio},
-  title = {DeepSwarm: Neural Architecture Search with Ant Colony Optimization},
-  year = {2019},
-  publisher = {GitHub},
-  url = {https://github.com/Pattio/DeepSwarm}
-}
-```
-
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
