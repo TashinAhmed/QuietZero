@@ -43,12 +43,14 @@
     \vspace{8pt}
     \begin{minipage}{0.95\textwidth}
         \small
-        \textbf{Abstract }Neural architecture search (NAS) automates the design of deep networks, and
+        \textbf{Abstract }Neural architecture search (NAS) renders the design of deep networks
+        amenable to automated search, and
         swarm-intelligence metaheuristics are an appealing fit for its discrete search spaces, yet comparisons
         among them rarely control budget, evaluation protocol, or implementation details, so reported
         differences cannot be attributed to the optimizers themselves. This paper presents QuietZero, an
         audited open-source framework for swarm-based NAS, together with a pre-specified, equal-budget,
-        multi-dataset empirical protocol that compares nine swarm optimizers under a shared encoding, a
+        multi-dataset empirical protocol that compares nine swarm optimizers alongside uniform random
+        search and a hand-designed CNN baseline under a shared encoding, a
         faithful model builder, and exact accounting of training calls, with validation and test isolation,
         established baselines, multiple seeds, and nonparametric statistics. Beyond final search outcomes, we
         measure the search dynamics that each optimizer induces---exploration versus exploitation over
