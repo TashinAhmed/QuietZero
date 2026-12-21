@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -28,6 +29,7 @@ __all__ = [
     "RecordingBackend",
     "RunSpec",
     "derive_seed",
+    "main",
     "run_single",
     "run_suite",
     "smoke_datasets",
@@ -362,6 +364,7 @@ def run_suite(
     backend_factory: Optional[Callable[[str], Any]] = None,
     resume: bool = True,
     smoke: bool = False,
+    dataset_names: Optional[Iterable[str]] = None,
 ) -> list[dict]:
     """Run all method/dataset/seed combinations for a preset."""
     if smoke:
@@ -382,6 +385,23 @@ def run_suite(
             tuple(methods) if methods is not None else tuple(preset.methods)
         )
         run_dataset_names = tuple(preset.datasets)
+        if dataset_names is not None:
+            requested_datasets = tuple(dataset_names)
+            invalid_datasets = [
+                name
+                for name in requested_datasets
+                if name not in preset.datasets
+            ]
+            if invalid_datasets:
+                raise ValueError(
+                    f"Unknown dataset(s) for preset {preset_name!r}: "
+                    f"{invalid_datasets}; valid datasets are "
+                    f"{tuple(preset.datasets)}"
+                )
+            requested_set = set(requested_datasets)
+            run_dataset_names = tuple(
+                name for name in preset.datasets if name in requested_set
+            )
         run_seeds = (
             tuple(int(seed) for seed in seeds)
             if seeds is not None
@@ -433,3 +453,90 @@ def run_suite(
                 )
                 summaries.append(summary)
     return summaries
+
+
+def _parse_csv(value: str) -> list[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _parse_int_csv(value: str) -> list[int]:
+    try:
+        return [int(item) for item in _parse_csv(value)]
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            f"expected comma-separated integers, got {value!r}"
+        ) from exc
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m experiments.benchmark.runner",
+        description="Run the QuietZero architecture-search benchmark.",
+    )
+    parser.add_argument(
+        "--preset",
+        choices=("pilot", "core", "full"),
+        default="core",
+        help="Benchmark preset to run (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="experiments/results_v2",
+        metavar="PATH",
+        help="Directory for raw logs and summaries (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--datasets",
+        type=_parse_csv,
+        default=None,
+        metavar="NAMES",
+        help="Comma-separated dataset subset (ignored with --smoke).",
+    )
+    parser.add_argument(
+        "--methods",
+        type=_parse_csv,
+        default=None,
+        metavar="NAMES",
+        help="Comma-separated method subset (ignored with --smoke).",
+    )
+    parser.add_argument(
+        "--seeds",
+        type=_parse_int_csv,
+        default=None,
+        metavar="INTS",
+        help="Comma-separated integer seed subset (ignored with --smoke).",
+    )
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help=(
+            "Run a tiny synthetic smoke run (random, mnist, seed 0, budget 5, "
+            "1 epoch, no download); output_dir is still used."
+        ),
+    )
+    parser.add_argument(
+        "--resume",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Skip completed runs with an existing summary (default: enabled).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point for the benchmark runner."""
+    args = _build_parser().parse_args(argv)
+    run_suite(
+        preset_name=args.preset,
+        output_dir=args.output_dir,
+        methods=args.methods,
+        seeds=args.seeds,
+        dataset_names=args.datasets,
+        resume=args.resume,
+        smoke=args.smoke,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

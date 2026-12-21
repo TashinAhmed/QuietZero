@@ -91,6 +91,25 @@ deepswarm = DeepSwarm(
 best_topology, best_reward = deepswarm.find_architecture(your_dataset)
 ```
 
+## Reproducible benchmark (revision)
+
+The revision benchmark harness lives in [`experiments/benchmark/`](experiments/benchmark/README.md)
+and provides fixed seeds and exact evaluation budgets, validation-only selection,
+resumable raw logs, baselines, landscape/overhead probes, final retraining and
+report tables.
+
+```bash
+# Quick synthetic smoke check (no downloads, CPU-friendly)
+python -m experiments.benchmark.runner --smoke --output-dir experiments/results_v2
+
+# Phase-0 pilot, then the core main benchmark preset
+python -m experiments.benchmark.runner --preset pilot --output-dir experiments/results_v2
+python -m experiments.benchmark.runner --preset core --output-dir experiments/results_v2
+```
+
+See [`experiments/benchmark/README.md`](experiments/benchmark/README.md) for the full CLI,
+Python API snippets, dataset staging, environment requirements and expected GPU runtimes.
+
 ## Supported Algorithms
 
 ### Ant Colony Optimization (ACO)

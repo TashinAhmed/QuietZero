@@ -118,6 +118,10 @@ datasets/
 init.log
 *.pdf
 
+# Benchmark harness
+experiments/benchmark/.cache/
+experiments/results_v2/
+
 # Poetry
 poetry.lock
 
