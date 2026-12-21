@@ -39,6 +39,9 @@ from .fa import FireflyAlgorithm
 from .ba import BatAlgorithm
 from .mfo import MothFlameOptimizer
 
+# Baselines
+from .baselines import RandomSearch, RegularizedEvolution
+
 # Core classes
 from .deepswarm import DeepSwarm
 from .model import PyTorchBackend, DynamicNet
@@ -61,6 +64,10 @@ __all__ = [
     "FireflyAlgorithm",
     "BatAlgorithm",
     "MothFlameOptimizer",
+    
+    # Baselines
+    "RandomSearch",
+    "RegularizedEvolution",
     
     # Core classes
     "DeepSwarm",

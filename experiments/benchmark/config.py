@@ -119,8 +119,18 @@ def optimizer_settings(
     search_space: dict,
     budget: int,
     population: int = 10,
+    **_: Any,
 ) -> dict:
     """Build canonical optimizer settings for a method and evaluation budget."""
+    if method == "random":
+        return {"search_space": search_space, "max_iterations": budget}
+    if method == "evolution":
+        return {
+            "search_space": search_space,
+            "max_iterations": budget,
+            "population_size": population,
+            "tournament_size": 5,
+        }
     if method not in METHOD_DEFAULTS:
         raise ValueError(f"Unknown optimizer method: {method!r}")
 
@@ -141,12 +151,15 @@ def create_optimizer(
     population: int = 10,
 ):
     """Instantiate the optimizer for a canonical benchmark method."""
-    if method in ("random", "evolution"):
-        raise ValueError(f"Method {method!r} is not wired up yet")
-    if method not in METHOD_DEFAULTS:
-        raise ValueError(f"Unknown optimizer method: {method!r}")
-
     settings = optimizer_settings(method, search_space, budget, population)
+    if method == "random":
+        from deepswarm.baselines import RandomSearch
+
+        return RandomSearch(settings)
+    if method == "evolution":
+        from deepswarm.baselines import RegularizedEvolution
+
+        return RegularizedEvolution(settings)
     if method == "aco":
         from deepswarm.aco import AntColony
 
