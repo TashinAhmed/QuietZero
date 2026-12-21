@@ -111,7 +111,9 @@ class PyTorchBackend:
         return crops
 
     def train_model(self, model, dataset, batch_size, epochs, verbose=1,
-                    learning_rate=1e-3, augment=False):
+                    learning_rate=1e-3, augment=False, seed=None):
+        if seed is not None:
+            torch.manual_seed(seed)
         X_train = torch.from_numpy(dataset.training_examples).float()
         y_train = torch.from_numpy(dataset.training_labels).long()
         train_dataset = TensorDataset(X_train, y_train)
