@@ -1,0 +1,139 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{a4paper, top=1.8cm, bottom=1.8cm, left=1.6cm, right=1.6cm, columnsep=0.6cm}
+\linespread{0.95}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[numbers]{natbib}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Manuscript draft -- QuietZero}
+\fancyhead[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\usepackage[
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black,
+    bookmarks=true
+]{hyperref}
+
+\newcommand{\PH}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+
+\widowpenalty=10000
+\clubpenalty=10000
+\emergencystretch=1.2em
+
+\begin{document}
+
+\twocolumn[
+\begin{center}
+    {\LARGE\bfseries QuietZero: A Controlled Empirical Study of Swarm-Intelligence Optimizers for Neural Architecture Search\par}
+    \vspace{7pt}
+    {\large Tashin Ahmed\par}
+    \vspace{2pt}
+    {\small \url{https://github.com/TashinAhmed/QuietZero}\quad$\cdot$\quad MIT license\quad$\cdot$\quad \today\par}
+    \vspace{8pt}
+    \begin{minipage}{0.95\textwidth}
+        \small
+        \textbf{Abstract }Neural architecture search (NAS) automates the design of deep networks, and
+        swarm-intelligence metaheuristics are an appealing fit for its discrete search spaces, yet comparisons
+        among them rarely control budget, evaluation protocol, or implementation details, so reported
+        differences cannot be attributed to the optimizers themselves. This paper presents QuietZero, an
+        audited open-source framework for swarm-based NAS, together with a pre-specified, equal-budget,
+        multi-dataset empirical protocol that compares nine swarm optimizers under a shared encoding, a
+        faithful model builder, and exact accounting of training calls, with validation and test isolation,
+        established baselines, multiple seeds, and nonparametric statistics. Beyond final search outcomes, we
+        measure the search dynamics that each optimizer induces---exploration versus exploitation over
+        time---along with fitness-landscape correlates and computational cost, so that optimizer behaviour can
+        be related to the geometry of the problem it explores. Our contribution is empirical and
+        methodological rather than algorithmic: we introduce no new optimizer, and we aim instead to provide
+        controlled evidence, reproducible tooling, and practical guidance for researchers who compare or apply
+        swarm-based NAS. \PH{one-sentence headline finding from the final per-dataset tables}
+    \end{minipage}
+    \vspace{9pt}
+\end{center}
+]
+
+\section{Introduction}\label{sec:intro}
+
+Neural architecture search (NAS) automates the design of deep networks and has produced models that
+compete with, and sometimes surpass, hand-designed architectures. Its dominant paradigms---reinforcement-learning
+controllers, evolutionary search, and differentiable relaxation---have each demonstrated strong results,
+but they also expose a practical tension: progress often depends on large compute budgets, and comparisons
+between search methods are hard to reproduce because implementations, search spaces, and evaluation
+protocols differ from paper to paper. Swarm-intelligence metaheuristics are attractive for NAS because they
+natively operate on discrete representations, maintain populations that trade off exploration and
+exploitation, and need little gradient information. Their adoption in NAS, however, has been fragmented:
+most papers contribute a single algorithm, evaluate it on a single task, and report final accuracy without
+documenting how many trainings were spent or how validation and test data were kept apart. Under such
+conditions it is difficult to tell whether an optimizer is genuinely better, or merely luckier with its
+budget, its encoding, or its evaluation pipeline.
+
+This paper addresses that gap with a controlled empirical study. We build on QuietZero, an open-source
+framework that exposes nine swarm-intelligence optimizers through one interface over a shared discrete
+architecture encoding, a faithful model builder, and exact accounting of training calls, so that every
+optimizer consumes the same budget under the same evaluation rules. Around that framework we pre-specify a
+multi-dataset protocol with validation/test isolation, established baselines, multiple seeds, and
+nonparametric statistics, and we measure not only final search outcomes but also the search dynamics
+(exploration versus exploitation) and the fitness-landscape properties that accompany them, together with
+the computational cost of each optimizer.
+
+Our contributions are:
+\begin{enumerate}
+    \item \textbf{An audited, open-source framework} with a shared encoding for all optimizers, a faithful
+          architecture-to-model builder, and exact budget accounting, described in Section~\ref{sec:framework}.
+    \item \textbf{A pre-specified, equal-budget, multi-dataset protocol} with validation/test isolation,
+          baselines, multiple seeds, and nonparametric statistics, detailed in Section~\ref{sec:protocol}.
+    \item \textbf{An empirical characterization of the nine optimizers} in Section~\ref{sec:optimizers},
+          covering exploration/exploitation dynamics and fitness-landscape correlates, with the per-dataset
+          results reported in Section~\ref{sec:results} pending the final experimental run.
+    \item \textbf{Practical guidance and honest limitations}, discussed in Section~\ref{sec:discussion} and
+          summarized in Section~\ref{sec:conclusion}, with related work and positioning in
+          Section~\ref{sec:related}.
+\end{enumerate}
+
+We make no algorithmic contribution: none of the nine optimizers is new, and we do not propose a modified
+metaheuristic. Our contribution is the controlled comparison itself---the audit, the protocol, the measured
+dynamics, and the guidance that follows---and we treat the framework as an instrument for evidence rather
+than as a novel algorithm.
+
+\section{Background and Related Work}\label{sec:related}
+\PH{Related work: NAS paradigms, swarm-based NAS systems, and benchmarking platforms to be completed in the related-work pass}
+
+\section{The QuietZero Framework}\label{sec:framework}
+\PH{Framework: architecture and components---shared encoding, model builder, sequential evaluation and budget accounting---to be completed in the framework pass}
+
+\section{The Nine Optimizers}\label{sec:optimizers}
+\PH{Optimizers: the nine swarm algorithms, their hyperparameters and update rules, to be completed in the optimizers pass}
+
+\section{Experimental Protocol}\label{sec:protocol}
+\PH{Protocol: datasets, search space, presets, baselines, seeds and statistical tests to be completed in the protocol pass}
+
+\section{Results}\label{sec:results}
+\PH{Results: per-dataset tables, dynamics, landscape correlates and cost to be completed after the final experimental run}
+
+\section{Discussion}\label{sec:discussion}
+\PH{Discussion: practical guidance, threats to validity and limitations to be completed once the results are final}
+
+\section{Conclusion}\label{sec:conclusion}
+\PH{Conclusion: summarize the contributions stated in Section~\ref{sec:intro} once the results are final}
+
+\section*{Data and Code Availability}
+The QuietZero framework and the analysis scripts behind this manuscript are openly available at
+\url{https://github.com/TashinAhmed/QuietZero} under the MIT license.
+
+\section*{AI-Use Disclosure}
+AI-assisted tooling was used during code auditing and manuscript editing, with the author verifying every
+reported finding and all text; \PH{venue-specific disclosure wording to be finalized}.
+
+\input{references_revised.tex}
+
+\end{document}

@@ -62,3 +62,30 @@ def test_protocol_is_honest_about_s2_extension():
     text = (ROOT / "docs/revision/new-experiments.md").read_text(encoding="utf-8")
     assert "S2" in text and "E5" in text
     assert "does not implement" in text.lower() or "not implemented" in text.lower()
+
+
+LATEX_FILES = ("paper_revised.tex", "references_revised.tex")
+
+
+def _stripped(name):
+    text = (ROOT / name).read_text(encoding="utf-8")
+    return "\n".join(re.sub(r"(?<!\\)%.*$", "", line) for line in text.splitlines())
+
+
+def test_manuscript_skeleton_and_no_old_pilot_claims():
+    paper = _stripped("paper_revised.tex")
+    refs = _stripped("references_revised.tex")
+    for text in (paper, refs):
+        for banned in ("92.5", "80.2", "39.6", "3,456", "two orders of magnitude", "27-run",
+                       "20 trainings per search", "controlled 27", "JSON checkpoints",
+                       "parallel evaluation",
+                       "A Modular Python Framework for Neural Architecture Search with Nine Swarm-Intelligence Algorithms"):
+            assert banned.lower() not in text.lower(), banned
+    for label in ("sec:intro", "sec:related", "sec:framework", "sec:optimizers",
+                  "sec:protocol", "sec:results", "sec:discussion", "sec:conclusion"):
+        assert f"\\label{{{label}}}" in paper
+        assert f"\\ref{{{label}}}" in paper
+    assert "\\newcommand{\\PH}[1]" in paper
+    assert "\\PH{" in paper and "\\PH{}" not in paper
+    assert "QuietZero: A Controlled Empirical Study of Swarm-Intelligence Optimizers for Neural Architecture Search" in paper
+    assert "Data and Code Availability" in paper and "AI-Use Disclosure" in paper
