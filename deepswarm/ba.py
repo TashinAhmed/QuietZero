@@ -89,12 +89,8 @@ class BatAlgorithm(EncodingMixin, BaseOptimizer):
         return bats
     
     def _update_best(self) -> None:
-        """Update the best position found."""
-        best_bat = max(self.bats, key=lambda b: b['reward'])
-        if best_bat['reward'] > self._global_best_reward:
-            self._best_position = best_bat['position'].copy()
-            self._global_best_reward = best_bat['reward']
-            self._global_best_topology = self._discretize_position(self._best_position)
+        """Kept for backward compatibility; the global best is updated in ``update``."""
+        return None
     
     def generate_topology(self) -> Tuple[int, List[Dict[str, Any]], np.ndarray]:
         """
@@ -152,6 +148,7 @@ class BatAlgorithm(EncodingMixin, BaseOptimizer):
         if reward > self._global_best_reward:
             self._global_best_reward = reward
             self._global_best_topology = self._discretize_position(new_position)
+            self._best_position = new_position.copy()
         
         self.bat_index += 1
         if self.bat_index >= self.population_size:

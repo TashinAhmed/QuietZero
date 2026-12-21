@@ -284,17 +284,17 @@ def test_write_tables_test_csv_when_test_fields_present(tmp_path):
     assert all(row["dataset"].lower() not in {"mean", "overall"} for row in rows)
     by_key = {(row["dataset"], row["method"]): row for row in rows}
 
+    # One scalar per completed run: the retraining mean is preferred over
+    # pooling the per-seed test_accuracies list, so n counts search runs.
     mnist_row = by_key[("mnist", "pso")]
-    assert int(mnist_row["n"]) == 3
-    assert float(mnist_row["mean"]) == pytest.approx((0.70 + 0.80 + 0.90) / 3)
-    assert float(mnist_row["std"]) == pytest.approx(
-        ((0.70 - 0.80) ** 2 / 3 + (0.90 - 0.80) ** 2 / 3) ** 0.5
-    )
+    assert int(mnist_row["n"]) == 2
+    assert float(mnist_row["mean"]) == pytest.approx((0.75 + 0.90) / 2)
+    assert float(mnist_row["std"]) == pytest.approx(0.075)
 
     cifar_row = by_key[("cifar10", "pso")]
-    assert int(cifar_row["n"]) == 2
+    assert int(cifar_row["n"]) == 1
     assert float(cifar_row["mean"]) == pytest.approx(0.55)
-    assert float(cifar_row["std"]) == pytest.approx(0.05)
+    assert float(cifar_row["std"]) == pytest.approx(0.0)
 
 
 def test_write_tables_no_test_csv_without_grouping(tmp_path):
@@ -302,3 +302,40 @@ def test_write_tables_no_test_csv_without_grouping(tmp_path):
     paths = write_tables(summaries, tmp_path / "tables")
     assert set(paths.keys()) == {"validation"}
     assert not (tmp_path / "tables" / "per_dataset_test.csv").exists()
+
+
+def test_write_tables_preset_isolation(tmp_path):
+    summaries = [
+        {
+            "dataset": "mnist",
+            "method": "pso",
+            "preset": "core",
+            "seed": 0,
+            "validation_best": 0.8,
+            "test_accuracies": [0.7],
+            "complete": True,
+        },
+        {
+            # A smoke/pilot run sharing the output directory.
+            "dataset": "mnist",
+            "method": "pso",
+            "preset": "pilot",
+            "seed": 0,
+            "validation_best": 0.99,
+            "test_accuracies": [0.99],
+            "complete": True,
+        },
+    ]
+    paths = write_tables(summaries, tmp_path / "out", preset="core")
+
+    with open(paths["validation"], newline="", encoding="utf-8") as handle:
+        validation_rows = list(csv.DictReader(handle))
+    assert len(validation_rows) == 1
+    assert validation_rows[0]["dataset"] == "mnist"
+    assert int(validation_rows[0]["n"]) == 1
+    assert float(validation_rows[0]["mean"]) == pytest.approx(0.8)
+
+    with open(paths["test"], newline="", encoding="utf-8") as handle:
+        test_rows = list(csv.DictReader(handle))
+    assert len(test_rows) == 1
+    assert float(test_rows[0]["mean"]) == pytest.approx(0.7)

@@ -54,27 +54,30 @@ def _validation_values(summary: dict) -> list[float]:
 
 
 def _test_values(summary: dict) -> list[float]:
-    raw = summary.get("test_accuracies")
-    converted: list[float] = []
-    if raw is not None and not isinstance(raw, (str, bytes, dict)):
-        if isinstance(raw, np.ndarray):
-            raw = raw.tolist()
-        if isinstance(raw, (list, tuple)):
-            converted = [float(value) for value in raw]
-        else:
-            try:
-                converted = [float(raw)]
-            except (TypeError, ValueError):
-                converted = []
-    if converted:
-        return converted
+    """Return at most one scalar test value per summary.
+
+    Each completed search run contributes exactly one value (preferring the
+    retraining mean) so table ``n`` counts independent search runs instead of
+    pooling multi-seed retraining repetitions.
+    """
     mean_value = summary.get("mean_test_accuracy")
     if mean_value is not None and not isinstance(mean_value, (str, bytes, dict)):
         try:
             return [float(mean_value)]
         except (TypeError, ValueError):
-            return []
-    return []
+            pass
+    raw = summary.get("test_accuracies")
+    if raw is None or isinstance(raw, (str, bytes, dict)):
+        return []
+    if isinstance(raw, np.ndarray):
+        raw = raw.tolist()
+    if isinstance(raw, (list, tuple)):
+        values = [float(value) for value in raw]
+        return [float(np.mean(values))] if values else []
+    try:
+        return [float(raw)]
+    except (TypeError, ValueError):
+        return []
 
 
 def _group_values(
@@ -144,9 +147,13 @@ def _write_table(path: Path, table: dict[str, dict[str, dict]]) -> None:
 
 
 def write_tables(
-    summaries: Sequence[dict], out_dir
+    summaries: Sequence[dict], out_dir, preset: Optional[str] = None
 ) -> dict[str, Path]:
-    """Write per-dataset validation and (when available) test CSV tables."""
+    """Write per-dataset validation and (when available) test CSV tables.
+
+    ``preset`` optionally restricts aggregation to one preset so pilot/smoke
+    results in a shared output directory cannot contaminate core tables.
+    """
     summary_list = list(summaries)
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -154,11 +161,11 @@ def write_tables(
     validation_path = out_path / "per_dataset_validation.csv"
     _write_table(
         validation_path,
-        per_dataset_table(summary_list),
+        per_dataset_table(summary_list, preset=preset),
     )
     paths: dict[str, Path] = {"validation": validation_path}
 
-    test_groups = _group_values(summary_list, None, _test_values)
+    test_groups = _group_values(summary_list, preset, _test_values)
     test_table = _aggregate(test_groups)
     if test_table:
         test_path = out_path / "per_dataset_test.csv"

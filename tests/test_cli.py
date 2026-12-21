@@ -242,3 +242,20 @@ def test_smoke_datasets_are_available_without_download():
     assert set(data) == {"mnist"}
     assert set(data["mnist"]) == {"search", "final"}
     assert data["mnist"]["search"].input_shape == (1, 8, 8)
+
+
+def test_cli_rejects_empty_subset_flags():
+    parser = runner._build_parser()
+    for flag in ("--datasets", "--methods", "--seeds"):
+        with pytest.raises(SystemExit):
+            parser.parse_args([flag, ""])
+
+
+def test_run_suite_rejects_unknown_methods(tmp_path):
+    with pytest.raises(ValueError, match="Unknown method"):
+        run_suite("pilot", tmp_path, methods=("pso", "not-a-method"))
+
+
+def test_run_suite_rejects_empty_methods(tmp_path):
+    with pytest.raises(ValueError, match="methods subset is empty"):
+        run_suite("pilot", tmp_path, methods=())

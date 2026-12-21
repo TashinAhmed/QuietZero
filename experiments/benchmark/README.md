@@ -12,8 +12,10 @@ Run commands from the repository root. The default preset is `core` and the
 default output directory is `experiments/results_v2`.
 
 ```bash
-# Smoke check: synthetic 8x8 data, no downloads, CPU-friendly
-python -m experiments.benchmark.runner --smoke --output-dir experiments/results_v2
+# Smoke check: synthetic 8x8 data, no downloads, CPU-friendly.
+# Use a separate output dir so smoke summaries can never satisfy a
+# real pilot/core run at the same path.
+python -m experiments.benchmark.runner --smoke --output-dir experiments/results_smoke
 
 # Phase-0 pilot: pso + random on mnist, 3 seeds, B=20
 python -m experiments.benchmark.runner --preset pilot --output-dir experiments/results_v2
@@ -116,6 +118,7 @@ validation accuracy.
 
 ```python
 import numpy as np
+import torch
 
 from deepswarm.encoding import EncodingSchema
 from deepswarm.model import PyTorchBackend
@@ -129,7 +132,7 @@ datasets = make_staged_datasets("mnist", root="./data", seed=0)
 search_dataset = datasets["search"]
 output_shape = int(np.unique(search_dataset.training_labels).size)
 recording = RecordingBackend(
-    PyTorchBackend(gpus=0),
+    PyTorchBackend(gpus=1 if torch.cuda.is_available() else 0),
     base_seed=0,
     split="validation",
     learning_rate=1e-3,
@@ -215,14 +218,18 @@ from experiments.benchmark.report import load_results, per_dataset_table, write_
 
 summaries = load_results("experiments/results_v2")
 table = per_dataset_table(summaries, preset="core")
-paths = write_tables(summaries, "experiments/results_v2/report")
+# Pass preset="core" so pilot/smoke summaries in the same output directory
+# never contaminate the core tables.
+paths = write_tables(summaries, "experiments/results_v2/report", preset="core")
 ```
 
 `load_results(results_dir)` recursively loads completed `*.summary.json` files.
 `per_dataset_table(summaries, preset=None)` aggregates validation-best values per
-dataset and method. `write_tables(summaries, out_dir)` writes
+dataset and method. `write_tables(summaries, out_dir, preset=None)` writes
 `per_dataset_validation.csv` and, when test accuracies are present,
-`per_dataset_test.csv`, returning a mapping of written paths.
+`per_dataset_test.csv`, returning a mapping of written paths. Test tables
+aggregate one scalar per completed run (the retraining mean), so `n` counts
+independent search runs rather than pooled retraining seeds.
 
 ## Environment and dependencies
 

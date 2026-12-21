@@ -143,7 +143,9 @@ class AntColony(BaseOptimizer):
         Record an ant's reward and batch pheromone updates per generation.
 
         Pheromone evaporation and deposition happen once, when the last ant
-        of the generation has been updated.
+        of the generation has been updated. The global best reward/topology
+        are updated immediately on every improving reward so truncated
+        generations still contribute to ``best_*``.
 
         Args:
             agent_id: Identifier for the ant
@@ -159,6 +161,14 @@ class AntColony(BaseOptimizer):
         if reward > self._local_best_reward:
             self._local_best_reward = reward
 
+        # Track the global best immediately so truncated (partial) generations
+        # and zero rewards still update best_reward/best_topology. Pheromone
+        # evaporation/deposition stays batched per generation below.
+        _, topology = self._pending[agent_id]
+        if reward > self._global_best_reward:
+            self._global_best_reward = reward
+            self._global_best_topology = copy.deepcopy(topology)
+
         if len(self._pending_rewards) >= self.ant_count:
             self._evaporate_pheromones()
 
@@ -167,9 +177,6 @@ class AntColony(BaseOptimizer):
                 if pending_reward is None or pending_reward <= 0:
                     continue
                 self._deposit_pheromone(choices, pending_reward)
-                if pending_reward > self._global_best_reward:
-                    self._global_best_reward = pending_reward
-                    self._global_best_topology = copy.deepcopy(topology)
 
             self._pending.clear()
             self._pending_rewards.clear()

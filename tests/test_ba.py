@@ -294,3 +294,16 @@ class TestBatAlgorithmStateManagement:
             new_optimizer._best_position,
             ba_optimizer._best_position
         )
+
+def test_best_position_tracks_best_evaluated_candidate(basic_settings):
+    """BA's _best_position must follow the best evaluated candidate, not stay at zeros."""
+    opt = BatAlgorithm(basic_settings)
+    rewards = [9.0, 1.0, 5.0, 2.0, 3.0]
+    positions = []
+    for i, reward in enumerate(rewards):
+        bat_id, _, state = opt.generate_topology()
+        opt.update(bat_id, reward, state)
+        positions.append(np.array(state, copy=True))
+    best_index = int(np.argmax(rewards))
+    assert not np.allclose(opt._best_position, np.zeros(opt.dimensions))
+    assert np.allclose(opt._best_position, positions[best_index])

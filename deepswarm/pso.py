@@ -37,18 +37,21 @@ class ParticleSwarm(EncodingMixin, BaseOptimizer):
             settings: Dictionary containing:
                 - swarm_size: Number of particles (default: 10)
                 - max_iterations: Maximum iterations (default: 10)
-                - inertia: Inertia weight (default: 0.7)
-                - cognition: Personal influence (default: 1.5)
-                - social: Global influence (default: 1.5)
+                - inertia: Inertia weight (default: 0.7); alias ``w``
+                - cognition: Personal influence (default: 1.5); alias ``c1``
+                - social: Global influence (default: 1.5); alias ``c2``
                 - v_max: Maximum velocity magnitude (default: 0.2)
                 - search_space: Architecture search space definition
+
+            Canonical keys (``inertia``/``cognition``/``social``) win over
+            the aliases ``w``/``c1``/``c2``.
         """
         super().__init__(settings)
         self.swarm_size = settings.get('swarm_size', 10)
         self.max_iterations = settings.get('max_iterations', 10)
-        self.inertia = settings.get('inertia', 0.7)
-        self.cognition = settings.get('cognition', 1.5)
-        self.social = settings.get('social', 1.5)
+        self.inertia = settings.get('inertia', settings.get('w', 0.7))
+        self.cognition = settings.get('cognition', settings.get('c1', 1.5))
+        self.social = settings.get('social', settings.get('c2', 1.5))
         self.v_max = settings.get('v_max', 0.2)
         self.search_space = settings.get('search_space', {})
         

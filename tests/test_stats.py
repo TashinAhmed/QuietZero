@@ -155,3 +155,16 @@ def test_wilcoxon_posthoc_validation_and_m_zero():
         wilcoxon_posthoc({"a": [], "b": []})
     with pytest.raises(ValueError):
         wilcoxon_posthoc({"a": [1.0, 2.0], "b": [2.0, 1.0]}, control="missing")
+
+
+def test_wilcoxon_posthoc_alternative_greater():
+    scores = {"a": [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0],
+              "b": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]}
+    one_sided = wilcoxon_posthoc(scores, alternative="greater")
+    two_sided = wilcoxon_posthoc(scores)
+    assert len(one_sided) == 1
+    # a > b on every pair, so the one-sided p-value is small and no larger
+    # than the two-sided p-value.
+    assert one_sided[0]["pvalue_raw"] < 0.05
+    assert one_sided[0]["pvalue_raw"] <= two_sided[0]["pvalue_raw"]
+    assert two_sided[0]["significant"] is True

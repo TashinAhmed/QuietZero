@@ -82,7 +82,7 @@ class MothFlameOptimizer(EncodingMixin, BaseOptimizer):
     def _calculate_flame_count(self) -> int:
         """Calculate the number of flames for current iteration."""
         # Linearly decrease flame count from N to 1
-        return round(self.population_size - self.iteration * (self.population_size - 1) / self.max_iterations)
+        return round(self.population_size - self.iteration * (self.population_size - 1) / max(1, self.max_iterations))
     
     def generate_topology(self) -> Tuple[int, List[Dict[str, Any]], np.ndarray]:
         """

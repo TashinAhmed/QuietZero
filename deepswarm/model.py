@@ -101,10 +101,11 @@ class PyTorchBackend:
         n = padded.shape[0]
         top = torch.randint(0, 9, (n,), device=padded.device)
         left = torch.randint(0, 9, (n,), device=padded.device)
-        crops = torch.stack([
-            padded[i, :, int(top[i]):int(top[i]) + 32, int(left[i]):int(left[i]) + 32]
-            for i in range(n)
-        ])
+        # Vectorized crop: windows has shape (N, C, 9, 9, 32, 32); advanced
+        # indexing selects one 32x32 window per sample without host syncs.
+        windows = padded.unfold(2, 32, 1).unfold(3, 32, 1)
+        batch_idx = torch.arange(n, device=padded.device)
+        crops = windows[batch_idx, :, top, left]
         flip_mask = torch.rand(n, device=padded.device) < 0.5
         if flip_mask.any():
             crops[flip_mask] = torch.flip(crops[flip_mask], dims=[3])

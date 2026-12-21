@@ -274,3 +274,10 @@ class TestMothFlameOptimizerStateManagement:
                     new_optimizer.flames[i]['position'],
                     flame['position']
                 )
+
+
+def test_flame_count_guards_zero_max_iterations(basic_settings):
+    """_calculate_flame_count must not divide by zero when max_iterations is 0."""
+    settings = dict(basic_settings, max_iterations=0)
+    opt = MothFlameOptimizer(settings)
+    assert opt._calculate_flame_count() == opt.population_size

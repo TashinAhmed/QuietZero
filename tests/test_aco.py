@@ -137,14 +137,15 @@ class TestAntColonyUpdate:
         """Test update with positive reward."""
         ant_id, topology, _ = aco_optimizer.generate_topology()
         aco_optimizer.update(ant_id, 85.0)
-        # Global best is committed at generation end.
-        assert aco_optimizer.global_best_reward == -1.0
+        # Global best updates immediately, so truncated generations still
+        # contribute to best_reward/best_topology.
+        assert aco_optimizer.global_best_reward == 85.0
 
         for _ in range(aco_optimizer.ant_count - 1):
             other_id, _, _ = aco_optimizer.generate_topology()
             aco_optimizer.update(other_id, 0.0)
         
-        # Check global best updated
+        # Check global best remains updated
         assert aco_optimizer.global_best_reward == 85.0
     
     def test_update_with_higher_reward(self, aco_optimizer):
@@ -163,8 +164,9 @@ class TestAntColonyUpdate:
         
         aco_optimizer.update(ant_id, 0.0)
         
-        # Global best should remain at -1.0 (initial value)
-        assert aco_optimizer.global_best_reward == -1.0
+        # Zero reward beats the -1.0 initial sentinel (immediate update),
+        # while pheromone deposition stays reserved for positive rewards.
+        assert aco_optimizer.global_best_reward == 0.0
     
     def test_pheromone_evaporation(self, aco_optimizer):
         """Test pheromone evaporation happens once per generation."""

@@ -95,3 +95,46 @@ def test_backend_augment_noop_for_non_cifar_and_invalid_split():
     backend.train_model(model, dataset, batch_size=4, epochs=1, augment=True)
     with pytest.raises((AttributeError, ValueError)):
         backend.evaluate_model(model, dataset, batch_size=4, split="bogus")
+
+
+def test_augment_cifar_shape_is_deterministic_and_in_range():
+    x = torch.rand(4, 3, 32, 32)
+    torch.manual_seed(0)
+    out = PyTorchBackend._augment(x)
+    assert out.shape == (4, 3, 32, 32)
+    assert 0.0 <= float(out.min()) and float(out.max()) <= 1.0
+    torch.manual_seed(0)
+    out2 = PyTorchBackend._augment(x)
+    assert torch.equal(out, out2)
+
+
+def test_augment_noop_returns_same_tensor_for_wrong_shapes():
+    single_channel = torch.rand(2, 1, 8, 8)
+    assert PyTorchBackend._augment(single_channel) is single_channel
+    tiny_channels = torch.rand(2, 3, 8, 8)
+    assert PyTorchBackend._augment(tiny_channels) is tiny_channels
+    three_dim = torch.rand(3, 32, 32)
+    assert PyTorchBackend._augment(three_dim) is three_dim
+
+
+class _CifarSyntheticDataset:
+    def __init__(self):
+        rng = np.random.RandomState(1)
+        self.training_examples = rng.rand(8, 3, 32, 32).astype('float32')
+        self.training_labels = np.array([0, 1] * 4)
+        self.validation_examples = rng.rand(4, 3, 32, 32).astype('float32')
+        self.validation_labels = np.array([0, 1] * 2)
+        self.testing_examples = rng.rand(4, 3, 32, 32).astype('float32')
+        self.testing_labels = np.array([0, 1] * 2)
+
+
+def test_backend_train_with_augment_on_cifar_shape():
+    torch.manual_seed(0)
+    dataset = _CifarSyntheticDataset()
+    topo = [CONV, POOL, CONV, POOL, FLAT, DENSE]
+    backend = PyTorchBackend()
+    model = backend.create_model(topo, (3, 32, 32), 2)
+    backend.train_model(model, dataset, batch_size=4, epochs=1,
+                        learning_rate=1e-3, augment=True)
+    accuracy = backend.evaluate_model(model, dataset, batch_size=4, split="validation")
+    assert 0.0 <= accuracy <= 100.0

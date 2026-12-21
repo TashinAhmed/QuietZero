@@ -100,7 +100,7 @@ class GreyWolfOptimizer(EncodingMixin, BaseOptimizer):
     def _update_positions(self) -> None:
         """Update all wolf positions based on GWO equations."""
         # a decreases linearly from 2 to 0
-        a = 2 - self.iteration * (2 / self.max_iterations)
+        a = 2 - self.iteration * (2 / max(1, self.max_iterations))
         
         for i, wolf in enumerate(self.pack):
             # Calculate distance to alpha, beta, delta

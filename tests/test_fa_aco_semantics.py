@@ -164,7 +164,9 @@ def test_aco_zero_reward_no_deposit():
     aco.update(agent_id, 0.0, state)
     for pheromones in aco.pheromones:
         assert np.allclose(pheromones, 0.9)
-    assert aco.global_best_reward == -1.0
+    # Zero reward updates the immediate best (over the -1.0 sentinel) but
+    # deposits no pheromone.
+    assert aco.global_best_reward == 0.0
 
 
 def test_aco_one_roulette_draw_per_dimension(monkeypatch):

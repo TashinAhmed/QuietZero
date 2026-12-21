@@ -310,3 +310,23 @@ class TestParticleSwarmDiscretizePosition:
         topology2 = pso_optimizer._discretize_position(position)
         
         assert topology1 == topology2
+
+def test_canonical_w_c1_c2_aliases(basic_settings):
+    """PSO accepts canonical config keys w/c1/c2 as aliases."""
+    settings = {
+        key: value
+        for key, value in basic_settings.items()
+        if key not in ("inertia", "cognition", "social")
+    }
+    settings.update(w=0.4, c1=1.0, c2=2.0)
+    opt = ParticleSwarm(settings)
+    assert (opt.inertia, opt.cognition, opt.social) == (0.4, 1.0, 2.0)
+
+
+def test_canonical_keys_win_over_aliases(basic_settings):
+    """Explicit inertia/cognition/social keys win over w/c1/c2 aliases."""
+    settings = dict(basic_settings, inertia=0.9, w=0.1, cognition=2.5, c1=0.1)
+    opt = ParticleSwarm(settings)
+    assert opt.inertia == 0.9
+    assert opt.cognition == 2.5
+    assert opt.social == 1.5

@@ -18,6 +18,7 @@ from deepswarm.deepswarm import DeepSwarm
 from deepswarm.encoding import EncodingSchema
 
 from .config import (
+    FULL_METHODS,
     PRESETS,
     S1_SEARCH_SPACE,
     create_optimizer,
@@ -73,6 +74,31 @@ def _seed_everything(seed: int) -> None:
     random.seed(int(seed))
     np.random.seed(int(seed))
     _seed_torch(int(seed))
+
+
+def _capture_rng_state() -> dict:
+    """Snapshot the Python/NumPy/Torch RNG states."""
+    state: dict = {
+        "python": random.getstate(),
+        "numpy": np.random.get_state(),
+    }
+    try:
+        import torch
+    except ImportError:
+        return state
+    state["torch"] = torch.get_rng_state()
+    return state
+
+
+def _restore_rng_state(state: dict) -> None:
+    """Restore Python/NumPy/Torch RNG states captured by _capture_rng_state."""
+    random.setstate(state["python"])
+    np.random.set_state(state["numpy"])
+    torch_state = state.get("torch")
+    if torch_state is not None:
+        import torch
+
+        torch.set_rng_state(torch_state)
 
 
 def _to_jsonable(value: Any) -> Any:
@@ -147,23 +173,39 @@ class RecordingBackend:
         self._pending_seed = None
         self._pending_train_seconds = 0.0
         self._pending_eval_seconds = 0.0
-        return self.base_backend.create_model(topology, input_shape, output_shape)
+        # DeepSwarm evaluates create_model immediately before train_model for
+        # each counted evaluation, so weight initialization must use the same
+        # derived per-evaluation seed as the upcoming training call
+        # (call_index + 1 is the index train_model will assign). Seeding is
+        # scoped: the caller's RNG streams are restored afterwards so the
+        # optimizer's stochastic trajectory stays on its own stream.
+        model_seed = derive_seed(self.base_seed, self.call_index + 1)
+        rng_state = _capture_rng_state()
+        try:
+            _seed_everything(model_seed)
+            return self.base_backend.create_model(topology, input_shape, output_shape)
+        finally:
+            _restore_rng_state(rng_state)
 
     def train_model(self, model, dataset, batch_size, epochs, **kwargs):
         self.call_index += 1
         seed = derive_seed(self.base_seed, self.call_index)
-        _seed_everything(seed)
-        start = time.perf_counter()
-        self.base_backend.train_model(
-            model,
-            dataset,
-            batch_size=batch_size,
-            epochs=epochs,
-            learning_rate=self.learning_rate,
-            augment=self.augment,
-            seed=seed,
-        )
-        self._pending_train_seconds = time.perf_counter() - start
+        rng_state = _capture_rng_state()
+        try:
+            _seed_everything(seed)
+            start = time.perf_counter()
+            self.base_backend.train_model(
+                model,
+                dataset,
+                batch_size=batch_size,
+                epochs=epochs,
+                learning_rate=self.learning_rate,
+                augment=self.augment,
+                seed=seed,
+            )
+            self._pending_train_seconds = time.perf_counter() - start
+        finally:
+            _restore_rng_state(rng_state)
         self._pending_seed = seed
 
     def evaluate_model(self, model, dataset, batch_size, split=None):
@@ -211,26 +253,43 @@ def run_single(
     records_path = run_dir / f"seed{int(spec.seed)}.jsonl"
     summary_path = run_dir / f"seed{int(spec.seed)}.summary.json"
 
-    if resume and summary_path.exists():
-        try:
-            existing = json.loads(summary_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            existing = None
-        if isinstance(existing, dict) and existing.get("complete") is True:
-            return existing
-
     if spec.space not in SEARCH_SPACES:
         raise ValueError(f"Unknown search space: {spec.space!r}")
     search_space = SEARCH_SPACES[spec.space]
     schema = EncodingSchema(search_space)
 
     preset = PRESETS.get(spec.preset)
+    if preset is None:
+        raise ValueError(f"Unknown preset: {spec.preset!r}")
     if spec.search_epochs is not None:
         search_epochs = int(spec.search_epochs)
     else:
-        if preset is None:
-            raise ValueError(f"Unknown preset: {spec.preset!r}")
         search_epochs = int(preset.search_epochs)
+    settings_fingerprint = _settings_fingerprint(
+        optimizer_settings(
+            spec.method, schema.search_space, spec.budget, spec.population
+        )
+    )
+
+    if resume and summary_path.exists():
+        try:
+            existing = json.loads(summary_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            existing = None
+        if isinstance(existing, dict) and existing.get("complete") is True:
+            expected = {
+                "dataset": spec.dataset,
+                "space": spec.space,
+                "method": spec.method,
+                "seed": int(spec.seed),
+                "budget": int(spec.budget),
+                "population": int(spec.population),
+                "preset": spec.preset,
+                "search_epochs": search_epochs,
+                "settings_fingerprint": settings_fingerprint,
+            }
+            if all(existing.get(key) == value for key, value in expected.items()):
+                return existing
 
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -238,15 +297,13 @@ def run_single(
     optimizer = create_optimizer(
         spec.method, schema.search_space, spec.budget, spec.population
     )
-    settings_fingerprint = _settings_fingerprint(
-        optimizer_settings(
-            spec.method, schema.search_space, spec.budget, spec.population
-        )
-    )
     base_backend = backend if backend is not None else _default_base_backend()
     augment = spec.dataset in AUGMENT_DATASETS
     search_dataset = datasets["search"]
 
+    # A rerun invalidates any previous summary first so an interrupted rerun
+    # cannot leave a stale complete summary paired with truncated records.
+    summary_path.unlink(missing_ok=True)
     with open(records_path, "w", encoding="utf-8") as log_file:
 
         def jsonl_writer(record: dict) -> None:
@@ -411,6 +468,14 @@ def run_suite(
         preloaded = datasets
         search_epochs_override = None
 
+    invalid_methods = [
+        method for method in run_methods if method not in set(FULL_METHODS)
+    ]
+    if invalid_methods:
+        raise ValueError(f"Unknown method(s): {invalid_methods!r}")
+    if not run_methods:
+        raise ValueError("methods subset is empty")
+
     loader = dataset_loader if dataset_loader is not None else _default_dataset_loader
     factory = (
         backend_factory if backend_factory is not None else _default_backend_factory
@@ -456,7 +521,12 @@ def run_suite(
 
 
 def _parse_csv(value: str) -> list[str]:
-    return [item.strip() for item in value.split(",") if item.strip()]
+    items = [item.strip() for item in value.split(",") if item.strip()]
+    if not items:
+        raise argparse.ArgumentTypeError(
+            f"expected a non-empty comma-separated list, got {value!r}"
+        )
+    return items
 
 
 def _parse_int_csv(value: str) -> list[int]:

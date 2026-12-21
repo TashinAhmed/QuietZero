@@ -282,3 +282,9 @@ class TestGreyWolfOptimizerStateManagement:
         assert new_optimizer._alpha_reward == gwo_optimizer._alpha_reward
         assert new_optimizer._beta_reward == gwo_optimizer._beta_reward
         assert new_optimizer._delta_reward == gwo_optimizer._delta_reward
+
+def test_update_positions_guards_zero_max_iterations(basic_settings):
+    """_update_positions must not divide by zero when max_iterations is 0."""
+    settings = dict(basic_settings, max_iterations=0)
+    opt = GreyWolfOptimizer(settings)
+    opt._update_positions()

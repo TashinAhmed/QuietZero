@@ -99,8 +99,9 @@ resumable raw logs, baselines, landscape/overhead probes, final retraining and
 report tables.
 
 ```bash
-# Quick synthetic smoke check (no downloads, CPU-friendly)
-python -m experiments.benchmark.runner --smoke --output-dir experiments/results_v2
+# Quick synthetic smoke check (no downloads, CPU-friendly; separate output dir
+# so smoke summaries can never satisfy a real pilot/core run)
+python -m experiments.benchmark.runner --smoke --output-dir experiments/results_smoke
 
 # Phase-0 pilot, then the core main benchmark preset
 python -m experiments.benchmark.runner --preset pilot --output-dir experiments/results_v2

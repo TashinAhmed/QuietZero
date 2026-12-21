@@ -98,8 +98,14 @@ def wilcoxon_posthoc(
     scores: dict[str, Sequence[float]],
     control: Optional[str] = None,
     alpha: float = 0.05,
+    alternative: str = "two-sided",
 ) -> list[dict]:
-    """Paired two-sided Wilcoxon comparisons with Holm-corrected p-values."""
+    """Paired Wilcoxon comparisons with Holm-corrected p-values.
+
+    ``alternative`` is forwarded to ``scipy.stats.wilcoxon`` so callers can
+    run one-sided tests (e.g. each swarm method vs. random search) in
+    addition to the default two-sided pairwise comparisons.
+    """
     if not scores:
         raise ValueError("scores must contain at least one method")
     method_names = list(scores.keys())
@@ -131,7 +137,7 @@ def wilcoxon_posthoc(
             statistic = 0.0
             pvalue = 1.0
         else:
-            result = scipy_stats.wilcoxon(a, b)
+            result = scipy_stats.wilcoxon(a, b, alternative=alternative)
             statistic = float(result.statistic)
             pvalue = float(result.pvalue)
             if not np.isfinite(statistic):

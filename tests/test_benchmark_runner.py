@@ -1,8 +1,10 @@
 import json
+import random as py_random
 from pathlib import Path
 
 import numpy as np
 import pytest
+import torch
 
 from experiments.benchmark.config import PRESETS
 from experiments.benchmark.data import StagedDataset
@@ -471,3 +473,133 @@ def test_run_suite_preloaded_datasets_and_overrides(tmp_path):
         / "random"
         / "seed1.summary.json"
     ).exists()
+
+
+_SIMPLE_TOPOLOGY = [
+    {"type": "conv2d", "filters": 4, "kernel_size": 3, "activation": "relu"},
+    {"type": "flatten"},
+    {"type": "dense", "units": 4, "activation": "relu"},
+]
+
+
+class TorchInitBackend:
+    """Backend that builds real torch models so weight init consumes RNG."""
+
+    def __init__(self):
+        self.train_calls = 0
+
+    def create_model(self, topology, input_shape, output_shape):
+        from deepswarm.model import DynamicNet
+
+        return DynamicNet(topology, input_shape, output_shape)
+
+    def train_model(self, model, dataset, batch_size, epochs, **kwargs):
+        self.train_calls += 1
+
+    def evaluate_model(self, model, dataset, batch_size, split="validation"):
+        return 50.0
+
+
+def _first_weight_at_eval(base_seed, eval_index):
+    dataset = _make_dataset()
+    backend = RecordingBackend(TorchInitBackend(), base_seed=base_seed)
+    for _ in range(eval_index - 1):
+        model = backend.create_model(_SIMPLE_TOPOLOGY, (1, 8, 8), 2)
+        backend.train_model(model, dataset, batch_size=4, epochs=1)
+    model = backend.create_model(_SIMPLE_TOPOLOGY, (1, 8, 8), 2)
+    return next(model.parameters()).detach().clone()
+
+
+def test_model_init_seed_follows_evaluation_index():
+    """create_model weights are seeded with the upcoming evaluation's seed."""
+    first_eval_a = _first_weight_at_eval(11, 1)
+    first_eval_b = _first_weight_at_eval(11, 1)
+    second_eval = _first_weight_at_eval(11, 2)
+    assert torch.allclose(first_eval_a, first_eval_b)
+    assert not torch.allclose(first_eval_a, second_eval)
+
+
+def test_recording_backend_restores_rng_streams():
+    """Per-evaluation seeding must not overwrite the optimizer's RNG streams."""
+    dataset = _make_dataset()
+    backend = RecordingBackend(FakeBackend(), base_seed=0)
+    model = backend.create_model(_SIMPLE_TOPOLOGY, (1, 8, 8), 2)
+    py_state = py_random.getstate()
+    np_state = np.random.get_state()
+    torch_state = torch.get_rng_state()
+    backend.train_model(model, dataset, batch_size=4, epochs=1)
+    assert py_random.getstate() == py_state
+    np_after = np.random.get_state()
+    assert np_after[0] == np_state[0]
+    assert np_after[2] == np_state[2]
+    assert np.array_equal(np_after[1], np_state[1])
+    assert torch.equal(torch.get_rng_state(), torch_state)
+
+
+def test_resume_requires_matching_spec(tmp_path):
+    """A completed summary only satisfies a run with the identical spec."""
+    datasets = {"search": _make_dataset(), "final": _make_dataset(1)}
+    small_spec = RunSpec(
+        dataset="mnist", method="random", seed=0, budget=3,
+        preset="pilot", search_epochs=1,
+    )
+    run_single(small_spec, datasets, tmp_path, backend=FakeBackend(), resume=False)
+    summary_path = (
+        tmp_path / "raw" / "pilot" / "mnist" / "S1" / "random" / "seed0.summary.json"
+    )
+    small_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    assert small_summary["budget"] == 3
+
+    # A larger-budget run at the same path must NOT resume from the small one.
+    backend = FakeBackend()
+    real_spec = RunSpec(
+        dataset="mnist", method="random", seed=0, budget=5,
+        preset="pilot", search_epochs=10,
+    )
+    summary = run_single(real_spec, datasets, tmp_path, backend=backend, resume=True)
+    assert summary["budget"] == 5
+    assert summary["search_epochs"] == 10
+    assert summary["n_evaluations"] == 5
+    assert len(backend.train_calls) == 5
+
+
+def test_no_resume_invalidates_stale_summary(tmp_path):
+    """resume=False removes the old summary before truncating records."""
+    datasets = {"search": _make_dataset(), "final": _make_dataset(1)}
+    spec = RunSpec(
+        dataset="mnist", method="random", seed=0, budget=3,
+        preset="pilot", search_epochs=1,
+    )
+    run_single(spec, datasets, tmp_path, backend=FakeBackend(), resume=True)
+    run_dir = tmp_path / "raw" / "pilot" / "mnist" / "S1" / "random"
+    summary_path = run_dir / "seed0.summary.json"
+    records_path = run_dir / "seed0.jsonl"
+    assert summary_path.exists()
+
+    class InterruptAfterOneBackend(FakeBackend):
+        def train_model(self, model, dataset, batch_size, epochs, **kwargs):
+            if len(self.train_calls) >= 1:
+                # BaseException so DeepSwarm's `except Exception` cannot
+                # swallow it; this simulates an interrupted rerun.
+                raise SystemExit("interrupted")
+            return super().train_model(model, dataset, batch_size, epochs, **kwargs)
+
+    with pytest.raises(SystemExit, match="interrupted"):
+        run_single(
+            spec, datasets, tmp_path, backend=InterruptAfterOneBackend(), resume=False
+        )
+
+    # Stale summary is gone and the records file was truncated/restarted.
+    assert not summary_path.exists()
+    lines = records_path.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 1
+
+
+def test_run_single_rejects_unknown_preset(tmp_path):
+    datasets = {"search": _make_dataset(), "final": _make_dataset(1)}
+    spec = RunSpec(
+        dataset="mnist", method="random", seed=0, budget=3,
+        preset="nope", search_epochs=1,
+    )
+    with pytest.raises(ValueError, match="Unknown preset"):
+        run_single(spec, datasets, tmp_path, backend=FakeBackend(), resume=True)
