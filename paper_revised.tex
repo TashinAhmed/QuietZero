@@ -6,6 +6,7 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
+\usepackage{tikz}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{multirow}
@@ -246,10 +247,239 @@ multi-dataset training-based protocol, which is what makes the per-optimizer com
 controlled rather than confounded by budget or representation.
 
 \section{The QuietZero Framework}\label{sec:framework}
-\PH{Framework: architecture and components---shared encoding, model builder, sequential evaluation and budget accounting---to be completed in the framework pass}
+
+QuietZero separates four concerns that are usually entangled in neural architecture search (NAS): the
+search space, the optimizer, the model builder, and the evaluation loop. A shared encoding maps every
+candidate to a canonical topology, a single builder turns any topology into a PyTorch model, and one
+search driver owns the training budget, so that all nine swarm optimizers run under identical evaluation
+rules. Optimizers implement a small \texttt{BaseOptimizer} contract (\texttt{generate\_topology},
+\texttt{update}, \texttt{is\_finished}, and \texttt{get\_state}/\texttt{set\_state} for checkpointing),
+described further in Section~\ref{sec:optimizers}. Figure~\ref{fig:pipeline} summarizes the resulting
+pipeline.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, text width=4.6cm},
+  arrow/.style={->, >=stealth, semithick}
+]
+\node[box] (space) at (0,0) {search space + optimizer};
+\node[box] (topo) at (0,-1.0) {candidate topology (decoded)};
+\node[box] (build) at (0,-2.0) {build model (\texttt{DynamicNet})};
+\node[box] (train) at (0,-3.0) {train: fixed epochs,\\ derived per-evaluation seed};
+\node[box] (eval) at (0,-4.0) {evaluate on validation split};
+\node[box] (reward) at (0,-5.0) {reward = validation accuracy};
+\draw[arrow] (space) -- (topo);
+\draw[arrow] (topo) -- (build);
+\draw[arrow] (build) -- (train);
+\draw[arrow] (train) -- (eval);
+\draw[arrow] (eval) -- (reward);
+\draw[arrow] (reward.east) -- ++(0.6,0) |- (space.east);
+\end{tikzpicture}
+\caption{The candidate-evaluation pipeline. A topology is decoded from the shared encoding, built into a
+model, trained for a fixed number of epochs with a per-evaluation seed derived from the run seed, and
+scored on the validation split; the resulting validation accuracy is the reward returned to the
+optimizer. Candidate evaluation is sequential: one candidate is trained and evaluated at a time, and its
+reward is fed back before the next candidate is generated.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Shared encoding}
+
+The search space is a dictionary keyed by layer type, and \texttt{EncodingSchema}
+(\texttt{deepswarm/encoding.py}) turns it into a per-occurrence coordinate system. The schema walks the
+seven-node skeleton \texttt{conv2d -> pool2d -> conv2d -> pool2d -> flatten -> dense -> dense} and creates
+one \emph{dimension} for every parameter of every layer occurrence with more than one admissible value;
+single-valued parameters become fixed fields of that node. In the S1 space used here this yields 12
+dimensions and 20,736 distinct topologies. Because dimensions are tied to occurrences rather than to
+layer types, the two convolution nodes and the two dense nodes each receive their own choices. Pooling
+illustrates the representation: a pool node is
+\texttt{\{'type': 'pool2d', 'pool\_type': ..., 'pool\_size': 2\}}, where \texttt{pool\_type} is a searched
+dimension (max or average) and \texttt{pool\_size} is a fixed, non-searched parameter. Continuous
+optimizers pass a coordinate vector in $[0,1]$ to \texttt{decode}, which clamps each coordinate and maps
+it to a choice index; discrete optimizers use \texttt{decode\_choices} and \texttt{encode\_choices} to
+convert between choice-index tuples and topologies.
+
+\subsection{Model builder}
+
+\texttt{DynamicNet} (\texttt{deepswarm/model.py}) constructs a network by iterating over the topology
+nodes. Convolutions use \texttt{padding='same'} together with the searched filter count, kernel size and
+activation; pooling honors the searched \texttt{pool\_type} (max or average) with stride equal to the
+pool size; flatten is inserted implicitly when a dense layer follows convolutional features; dense layers
+use their searched unit count and activation; and an optional dropout node is supported. Activations for
+both convolution and dense nodes are relu, tanh or leaky relu. The \texttt{PyTorchBackend} wraps this
+builder: \texttt{train\_model} accepts \texttt{learning\_rate}, \texttt{augment} and \texttt{seed}
+arguments and optimizes a cross-entropy loss with Adam over shuffled mini-batches, while
+\texttt{evaluate\_model} accepts the \texttt{split} to score. Augmentation pads each image by four
+pixels, takes a random $32\times32$ crop and randomly flips it horizontally, and is only applied to
+$32\times32$ RGB inputs. The backend runs on the CPU unless a GPU is requested and available.
+
+\subsection{Search loop and budget accounting}
+
+\texttt{DeepSwarm.find\_architecture(dataset, resume\_from=None, parallel\_workers=1,
+max\_evaluations=None)} drives the search. Each evaluation asks the optimizer for one candidate
+(\texttt{generate\_topology}), builds and trains a model, scores it, and returns the reward through
+\texttt{update}. Every training call increments an evaluation counter before it is run, so the budget
+counts training calls exactly; when the nominal worker count would overshoot the remaining budget, the
+per-step batch is clipped to what remains, and a failed evaluation still consumes one evaluation and
+reports reward zero to the optimizer. The driver therefore uses sequential evaluation: one candidate at
+a time is generated, evaluated and fed back before the next one, and the \texttt{parallel\_workers}
+argument only caps how many candidates are processed per loop step, which keeps the optimizer-visible
+semantics identical across settings.
+
+\subsection{Checkpoints and logging}
+
+Checkpoints are Python pickle files (\texttt{.pkl}), not JSON: each stores the optimizer state returned
+by \texttt{get\_state()}, the optimizer class name, the settings, the evaluation count and a timestamp,
+and the driver restores it with \texttt{set\_state()} on resume. TensorBoard logging is optional: when
+the dependency is installed and a log directory is given, the driver writes only the
+\texttt{Reward/current} and \texttt{Reward/best} scalars; no diversity or complexity metrics are logged.
+
+\subsection{Benchmark harness}
+
+The \texttt{experiments/benchmark} package implements the study protocol around this core: canonical
+frozen configurations (\texttt{config.py}), staged datasets with isolated search, validation and test
+splits and train-fitted normalization (\texttt{data.py}), a recording backend that derives a
+per-evaluation seed from the run seed and writes JSONL evaluation logs (\texttt{runner.py}), the two
+baselines, dynamics and diversity metrics (\texttt{metrics.py}), fitness-landscape probes
+(\texttt{landscape.py}), an optimizer-overhead microbenchmark (\texttt{overhead.py}), nonparametric
+statistics (\texttt{stats.py}) and table reporting (\texttt{report.py}). The recording backend scores the
+validation split, so search rewards are validation accuracies; the official test split is reserved for
+final models retrained after the search.
 
 \section{The Nine Optimizers}\label{sec:optimizers}
-\PH{Optimizers: the nine swarm algorithms, their hyperparameters and update rules, to be completed in the optimizers pass}
+
+All nine swarm algorithms implement the same \texttt{BaseOptimizer} contract:
+\texttt{generate\_topology} returns an agent identifier, a topology and optional agent state;
+\texttt{update} receives the reward (and state) after evaluation; \texttt{is\_finished} reports whether
+the algorithm's generation horizon is exhausted; and \texttt{get\_state}/\texttt{set\_state} serialize
+the optimizer for checkpointing. The global best reward and topology are tracked by the base class. Each
+algorithm spends $N$ evaluations per generation ($2N$ per cycle for ABC), and the benchmark
+configuration derives the generation horizon as
+$\lceil B / (\text{evaluations per generation}) \rceil$ from the evaluation budget $B$; at $B=100$ and
+$N=10$ every method runs ten generations except ABC, which runs five cycles.
+Table~\ref{tab:optimizer-config} lists the fixed settings.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l l p{6.1cm} >{\centering\arraybackslash}p{2.4cm} >{\centering\arraybackslash}p{2.6cm}@{}}
+\toprule
+Method & Reference & Key fixed settings & Evaluations per generation/cycle & Horizon at $B=100$, $N=10$ \\
+\midrule
+ACO & \citep{dorigo2004aco} & ants 10; $\alpha=1.0$, $\beta=1.0$, $\rho=0.1$, $q=1.0$ & $N=10$ & 10 generations \\
+PSO & \citep{kennedy1995pso} & swarm 10; $w=0.7$, $c_1=1.5$, $c_2=1.5$, $v_{\max}=0.2$ & $N=10$ & 10 generations \\
+ABC & \citep{karaboga2005abc} & colony 10; limit 5 & $2N=20$ & 5 cycles \\
+GWO & \citep{mirjalili2014gwo} & pack 10 & $N=10$ & 10 generations \\
+WOA & \citep{mirjalili2016woa} & population 10; $b=1.0$ & $N=10$ & 10 generations \\
+CS & \citep{yang2009cs} & population 10; $p_a=0.25$, $\beta=1.5$ & $N=10$ & 10 generations \\
+FA & \citep{yang2008fa} & population 10; $\alpha=0.2$, $\beta_0=1.0$, $\gamma=1.0$ & $N=10$ & 10 generations \\
+BA & \citep{yang2010ba} & population 10; $f_{\min}=0.0$, $f_{\max}=2.0$, $\alpha=0.9$, $\gamma=0.9$, $a_0=1.0$, $r_0=0.5$ & $N=10$ & 10 generations \\
+MFO & \citep{mirjalili2015mfo} & population 10; $b=1.0$ & $N=10$ & 10 generations \\
+\bottomrule
+\end{tabular}
+\caption{Fixed optimizer settings used in the benchmark configuration
+(\texttt{experiments/benchmark/config.py}). ``Evaluations per generation/cycle'' is the number of
+candidate trainings consumed by one generation (or, for ABC, one employed--onlooker cycle); the horizon
+is $\lceil B/(\text{evaluations per generation})\rceil$ generations at budget $B$. Baselines are not
+listed: random search spends one evaluation per call (100 draws at $B=100$), and regularized evolution
+spends one evaluation per call (100 evaluations).}
+\label{tab:optimizer-config}
+\end{table*}
+
+\subsection{Ant colony optimization (ACO)}
+The ACO optimizer keeps one pheromone array per encoding dimension, indexed by that dimension's choice
+values. Each ant is built with a single roulette draw per dimension, so each choice depends only on its
+own dimension's pheromone row. Rewards are recorded per ant, but pheromone evaporation and deposition are
+batched: both run once, when the last ant of a generation has been updated, and deposition is applied
+only for ants with positive reward (deposit $q\cdot\text{reward}/100$ on the chosen entries). The global
+best is updated immediately on every improving reward, so a truncated generation still contributes to the
+best solution. The heuristic in the roulette weight is uniform ($\eta=1$), so the $\beta$ exponent is
+inert at the fixed settings.
+
+\subsection{Particle swarm optimization (PSO)}
+Each particle holds a position in the unit hypercube, a velocity and a personal best. Velocities are
+initialized uniformly in $[-v_{\max},v_{\max}]$ and, after the standard inertia--cognitive--social update,
+are clipped to the same range ($v_{\max}=0.2$); positions are clipped to $[0,1]$. One particle is
+evaluated per call; its reward updates the personal best and, when improved, the global best
+immediately, after which the velocity is recomputed.
+
+\subsection{Artificial bee colony (ABC)}
+ABC alternates employed and onlooker phases. Each call proposes one candidate by perturbing a single
+random coordinate of a food source with a random partner ($\phi\in[-1,1]$), and the reward is accepted
+greedily. A cycle is complete after the $N$ employed and $N$ onlooker calls, i.e., $2N$ evaluations. At
+the end of each cycle, scout bees replace every source whose trial counter reached the limit with a
+random position (reward reset to $-1$); those fresh sources are evaluated in the next cycle's employed
+phase.
+
+\subsection{Grey wolf optimizer (GWO)}
+Grey wolves maintain a pack of $N$ positions and the three best leaders ($\alpha$, $\beta$, $\delta$).
+Each wolf is evaluated once per generation, and the hierarchy is updated after every reward. When the
+pack completes a generation, positions are moved toward the three leaders and clipped to $[0,1]$; the
+exploration parameter $a$ decreases linearly from 2 to 0 over the generation horizon derived from the
+budget.
+
+\subsection{Whale optimization algorithm (WOA)}
+Each whale is evaluated once per generation. At the end of a generation each whale independently draws
+$p=0.5$: in one half it applies the shrinking-encircling operator (or, when $|A|\ge1$, moves toward a
+randomly chosen whale for exploration), and otherwise it follows the logarithmic spiral around the
+leader. The leader is set during the update step from the position of the best-scoring candidate
+evaluated so far, and the encircling parameter decreases linearly from 2 to 0 over the budget-derived
+horizon.
+
+\subsection{Cuckoo search (CS)}
+Each nest is evaluated once per generation using a L\'evy-flight step scaled by the difference between
+the nest and the best nest, with greedy replacement when the candidate is better. L\'evy steps are
+generated with the Mantegna algorithm using exponent $\beta=1.5$. At the end of a generation, the
+$\lfloor p_aN\rfloor$ worst nests are abandoned and reset to random positions, which are evaluated in
+the next generation.
+
+\subsection{Firefly algorithm (FA)}
+One firefly is evaluated per call, so a generation costs exactly $N$ evaluations rather than the $N^2$
+pair evaluations of the canonical formulation. At the start of a generation the algorithm snapshots all
+positions and rewards; each proposal moves the evaluated firefly toward every peer that was brighter in
+the snapshot, with attractiveness $\beta_0e^{-\gamma r^2}$, adds a random perturbation
+$\alpha(u-0.5)$ with $u\sim U(0,1)$, clips to $[0,1]$, and is accepted greedily in the update step.
+
+\subsection{Bat algorithm (BA)}
+Each bat is evaluated once per generation. Its frequency is drawn uniformly from
+$[f_{\min},f_{\max}]$ and updates its velocity; with probability $1-r$ (where $r$ is the bat's pulse
+rate) the bat performs a local search, taking a scalar random step (scaled by the mean loudness) around
+the current best position, and otherwise it moves by its velocity. A candidate is accepted only if it
+improves the bat's reward and a random draw is below the bat's loudness, after which loudness decays at
+rate $\alpha$ and the pulse rate increases with $\gamma$. Legacy setting names \texttt{fmin},
+\texttt{fmax}, \texttt{initial\_loudness} and \texttt{initial\_pulse\_rate} are accepted as aliases for
+\texttt{f\_min}, \texttt{f\_max}, \texttt{a0} and \texttt{r0}, with canonical keys taking precedence.
+
+\subsection{Moth-flame optimizer (MFO)}
+Each moth is evaluated once per generation. Its candidate position is a logarithmic-spiral step toward
+the flame assigned to its index, where the flame index is bounded by the current flame count,
+$\min(i,\texttt{flame\_count}-1)$; the flame count decreases linearly from $N$ to 1 over the generation
+horizon. At the end of a generation, flames are refreshed from the best $N$ of the merged moths and
+flames.
+
+\subsection{Fidelity summary}
+Several audited details are worth stating explicitly because they differ from textbook formulations:
+ACO's heuristic is uniform, so $\beta$ is inert, and its pheromone updates are batched per generation
+while the global best updates immediately; FA evaluates one firefly per call ($N$ trainings per
+generation, not $N^2$) from a per-generation snapshot with greedy acceptance; PSO velocities are
+initialized and clipped to $\pm v_{\max}$; ABC spends $2N$ evaluations per cycle and evaluates its scout
+resets in the following cycle; CS abandons the worst $\lfloor p_aN\rfloor$ nests at generation end; GWO
+and WOA follow a linear schedule over the budget-derived horizon, with WOA drawing its
+encircling-versus-spiral decision per whale and taking its leader from the best evaluated position; MFO
+bounds flame indexing by its decreasing flame count; and BA accepts legacy setting aliases and performs
+a scalar local step around the current best.
+
+\subsection{Baselines}
+Uniform random search draws a position uniformly from $[0,1]^{12}$ for each call and decodes it, spending
+one evaluation per call ($B$ evaluations in total, i.e., 100 draws at the core budget). Regularized
+evolution \citep{real2019amoebanet} also spends one evaluation per call (100 evaluations): it seeds a
+population of 10 random genomes, then repeatedly selects a parent by a tournament of size 5, mutates
+exactly one coordinate to a different value, evaluates the child, and retires the oldest entry when the
+population exceeds 10 (first-in-first-out aging).
 
 \section{Experimental Protocol}\label{sec:protocol}
 \PH{Protocol: datasets, search space, presets, baselines, seeds and statistical tests to be completed in the protocol pass}

@@ -124,3 +124,19 @@ def test_references_required_verified_and_cited():
     for system in ("OpenNAS", "BenchENAS", "psoCNN", "EvoXBench", "PlatEMO",
                    "NASLib", "NAS-Bench-Suite", "NNI"):
         assert system in paper
+
+
+def test_framework_and_optimizer_sections_are_accurate():
+    paper = _stripped("paper_revised.tex")
+    for token in ("pickle", "sequential", "20,736", "validation", "EncodingSchema"):
+        assert token.lower() in paper.lower(), token
+    for label in ("tab:optimizer-config", "fig:pipeline"):
+        assert f"\\label{{{label}}}" in paper and f"\\ref{{{label}}}" in paper
+    for method in ("aco", "pso", "abc", "gwo", "woa", "cs", "fa", "ba", "mfo"):
+        assert method.upper() in paper.upper()
+    assert "\\PH{The QuietZero Framework" not in paper
+    assert "\\PH{The Nine Optimizers" not in paper
+    # accurate infrastructure disclosure
+    assert re.search(r"sequential evaluation", paper, re.I)
+    assert re.search(r"pickle", paper, re.I)
+    assert not re.search(r"checkpoints? (?:are|is) (?:saved as )?json", paper, re.I)
