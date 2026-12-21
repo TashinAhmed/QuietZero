@@ -2,6 +2,7 @@
 
 import pytest
 import copy
+import numpy as np
 from deepswarm.aco import AntColony
 
 
@@ -69,15 +70,13 @@ class TestAntColonyInitialization:
         """Test pheromones are initialized correctly."""
         pheromones = aco_optimizer.pheromones
         
-        assert 'conv2d' in pheromones
-        assert 'pool2d' in pheromones
-        assert 'dense' in pheromones
+        assert isinstance(pheromones, list)
+        assert len(pheromones) == aco_optimizer._encoding.dimension_count
         
-        # Check all values initialized to 1.0
-        for layer_type in pheromones:
-            for param in pheromones[layer_type]:
-                for value in pheromones[layer_type][param]:
-                    assert pheromones[layer_type][param][value] == 1.0
+        # Check every per-occurrence array is initialized to 1.0
+        for dimension, values in zip(aco_optimizer._encoding.dimensions, pheromones):
+            assert isinstance(values, np.ndarray)
+            assert np.array_equal(values, np.ones(len(dimension.values)))
 
 
 class TestAntColonyGenerateTopology:
@@ -93,15 +92,17 @@ class TestAntColonyGenerateTopology:
         assert isinstance(result[1], list)  # topology
         assert result[2] is None  # state
     
-    def test_generate_topology_increments_iteration(self, aco_optimizer):
-        """Test iteration counter increments."""
+    def test_generate_topology_assigns_ant_ids_without_advancing_iteration(self, aco_optimizer):
+        """Test iteration advances per generation, not per generate call."""
         assert aco_optimizer.iteration == 0
         
-        aco_optimizer.generate_topology()
-        assert aco_optimizer.iteration == 1
+        ant_id1, _, _ = aco_optimizer.generate_topology()
+        assert ant_id1 == 0
+        assert aco_optimizer.iteration == 0
         
-        aco_optimizer.generate_topology()
-        assert aco_optimizer.iteration == 2
+        ant_id2, _, _ = aco_optimizer.generate_topology()
+        assert ant_id2 == 1
+        assert aco_optimizer.iteration == 0
     
     def test_generate_topology_returns_valid_structure(self, aco_optimizer):
         """Test generated topology has valid structure."""
@@ -135,27 +136,26 @@ class TestAntColonyUpdate:
     def test_update_with_positive_reward(self, aco_optimizer):
         """Test update with positive reward."""
         ant_id, topology, _ = aco_optimizer.generate_topology()
-        initial_pheromones = copy.deepcopy(aco_optimizer.pheromones)
-        
         aco_optimizer.update(ant_id, 85.0)
+        # Global best is committed at generation end.
+        assert aco_optimizer.global_best_reward == -1.0
+
+        for _ in range(aco_optimizer.ant_count - 1):
+            other_id, _, _ = aco_optimizer.generate_topology()
+            aco_optimizer.update(other_id, 0.0)
         
         # Check global best updated
         assert aco_optimizer.global_best_reward == 85.0
     
     def test_update_with_higher_reward(self, aco_optimizer):
         """Test update with progressively higher rewards."""
-        ant_id1, _, _ = aco_optimizer.generate_topology()
-        aco_optimizer.update(ant_id1, 70.0)
-        assert aco_optimizer.global_best_reward == 70.0
-        
-        ant_id2, _, _ = aco_optimizer.generate_topology()
-        aco_optimizer.update(ant_id2, 85.0)
-        assert aco_optimizer.global_best_reward == 85.0
-        
-        # Lower reward should not update global best
-        ant_id3, _, _ = aco_optimizer.generate_topology()
-        aco_optimizer.update(ant_id3, 60.0)
-        assert aco_optimizer.global_best_reward == 85.0
+        for expected_best, reward in [(70.0, 70.0), (85.0, 85.0), (85.0, 60.0)]:
+            ant_id1, _, _ = aco_optimizer.generate_topology()
+            aco_optimizer.update(ant_id1, reward)
+            for _ in range(aco_optimizer.ant_count - 1):
+                ant_id2, _, _ = aco_optimizer.generate_topology()
+                aco_optimizer.update(ant_id2, 0.0)
+            assert aco_optimizer.global_best_reward == expected_best
     
     def test_update_with_zero_reward(self, aco_optimizer):
         """Test update with zero reward."""
@@ -167,24 +167,20 @@ class TestAntColonyUpdate:
         assert aco_optimizer.global_best_reward == -1.0
     
     def test_pheromone_evaporation(self, aco_optimizer):
-        """Test pheromone evaporation on update."""
+        """Test pheromone evaporation happens once per generation."""
         ant_id, _, _ = aco_optimizer.generate_topology()
-        initial_pheromones = copy.deepcopy(aco_optimizer.pheromones)
+        initial_pheromones = [p.copy() for p in aco_optimizer.pheromones]
         
-        aco_optimizer.update(ant_id, 50.0)
-        
-        # Check evaporation occurred (some values should be lower)
-        evaporated = False
-        for layer_type in aco_optimizer.pheromones:
-            for param in aco_optimizer.pheromones[layer_type]:
-                for value in aco_optimizer.pheromones[layer_type][param]:
-                    if aco_optimizer.pheromones[layer_type][param][value] < initial_pheromones[layer_type][param][value]:
-                        evaporated = True
-                        break
-        
-        # After evaporation, most values should be lower (before deposit)
-        # Note: deposit happens after evaporation, so some may be higher
-        assert aco_optimizer.rho == 0.1
+        aco_optimizer.update(ant_id, 0.0)
+        for before, after in zip(initial_pheromones, aco_optimizer.pheromones):
+            assert np.array_equal(after, before)
+
+        for _ in range(aco_optimizer.ant_count - 1):
+            other_id, _, _ = aco_optimizer.generate_topology()
+            aco_optimizer.update(other_id, 0.0)
+
+        for before, after in zip(initial_pheromones, aco_optimizer.pheromones):
+            assert np.allclose(after, before * (1 - aco_optimizer.rho))
 
 
 class TestAntColonyIsFinished:
@@ -197,14 +193,18 @@ class TestAntColonyIsFinished:
     def test_not_finished_before_max_iterations(self, aco_optimizer):
         """Test optimizer not finished before max iterations."""
         for _ in range(4):  # max_iterations is 5
-            aco_optimizer.generate_topology()
+            for _ in range(aco_optimizer.ant_count):
+                ant_id, _, _ = aco_optimizer.generate_topology()
+                aco_optimizer.update(ant_id, 0.0)
         
         assert not aco_optimizer.is_finished()
     
     def test_finished_at_max_iterations(self, aco_optimizer):
         """Test optimizer finished at max iterations."""
         for _ in range(5):  # max_iterations is 5
-            aco_optimizer.generate_topology()
+            for _ in range(aco_optimizer.ant_count):
+                ant_id, _, _ = aco_optimizer.generate_topology()
+                aco_optimizer.update(ant_id, 0.0)
         
         assert aco_optimizer.is_finished()
 
@@ -214,12 +214,17 @@ class TestAntColonyStateManagement:
     
     def test_get_state(self, aco_optimizer):
         """Test get_state returns all necessary state."""
-        aco_optimizer.generate_topology()
-        aco_optimizer.update(0, 85.0)
+        ant_id, _, _ = aco_optimizer.generate_topology()
+        aco_optimizer.update(ant_id, 85.0)
+        for _ in range(aco_optimizer.ant_count - 1):
+            other_id, _, _ = aco_optimizer.generate_topology()
+            aco_optimizer.update(other_id, 0.0)
         
         state = aco_optimizer.get_state()
         
         assert 'iteration' in state
+        assert 'ant_index' in state
+        assert 'pending' in state
         assert 'pheromones' in state
         assert 'global_best_reward' in state
         assert 'global_best_topology' in state
@@ -230,8 +235,11 @@ class TestAntColonyStateManagement:
     
     def test_set_state(self, aco_optimizer):
         """Test set_state restores optimizer state."""
-        aco_optimizer.generate_topology()
-        aco_optimizer.update(0, 85.0)
+        ant_id, _, _ = aco_optimizer.generate_topology()
+        aco_optimizer.update(ant_id, 85.0)
+        for _ in range(aco_optimizer.ant_count - 1):
+            other_id, _, _ = aco_optimizer.generate_topology()
+            aco_optimizer.update(other_id, 0.0)
         state = aco_optimizer.get_state()
         
         new_optimizer = AntColony({'search_space': {}})
@@ -239,23 +247,25 @@ class TestAntColonyStateManagement:
         
         assert new_optimizer.iteration == 1
         assert new_optimizer.global_best_reward == 85.0
-        assert new_optimizer.pheromones == aco_optimizer.pheromones
+        assert len(new_optimizer.pheromones) == len(aco_optimizer.pheromones)
+        for restored, expected in zip(new_optimizer.pheromones, aco_optimizer.pheromones):
+            np.testing.assert_allclose(restored, expected)
     
     def test_state_preserves_pheromones(self, aco_optimizer):
         """Test state preserves pheromone values."""
-        aco_optimizer.generate_topology()
-        aco_optimizer.update(0, 90.0)
+        ant_id, _, _ = aco_optimizer.generate_topology()
+        aco_optimizer.update(ant_id, 90.0)
+        for _ in range(aco_optimizer.ant_count - 1):
+            other_id, _, _ = aco_optimizer.generate_topology()
+            aco_optimizer.update(other_id, 0.0)
         state = aco_optimizer.get_state()
         
         new_optimizer = AntColony({'search_space': {}})
         new_optimizer.set_state(state)
         
         # Compare pheromones
-        for layer_type in aco_optimizer.pheromones:
-            for param in aco_optimizer.pheromones[layer_type]:
-                for value in aco_optimizer.pheromones[layer_type][param]:
-                    assert new_optimizer.pheromones[layer_type][param][value] == \
-                           aco_optimizer.pheromones[layer_type][param][value]
+        for restored, expected in zip(new_optimizer.pheromones, aco_optimizer.pheromones):
+            np.testing.assert_allclose(restored, expected)
 
 
 class TestAntColonyProbabilisticChoice:

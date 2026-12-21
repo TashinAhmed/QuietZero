@@ -75,7 +75,8 @@ class DeepSwarm:
         self,
         dataset: Any,
         resume_from: Optional[str] = None,
-        parallel_workers: int = 1
+        parallel_workers: int = 1,
+        max_evaluations: Optional[int] = None
     ) -> Tuple[List[Dict[str, Any]], float]:
         """
         Search for the best neural network architecture.
@@ -85,6 +86,9 @@ class DeepSwarm:
                     testing_examples, testing_labels
             resume_from: Optional path to checkpoint file to resume from
             parallel_workers: Number of parallel workers for evaluation (default: 1)
+            max_evaluations: Optional hard cap on model training attempts. If
+                    None, uses settings['max_evaluations'] when present;
+                    otherwise the search runs until the optimizer finishes.
             
         Returns:
             Tuple of (best_topology, best_reward)
@@ -93,6 +97,9 @@ class DeepSwarm:
         if resume_from:
             self._load_checkpoint(resume_from)
             print(f"Resumed from checkpoint: {resume_from}")
+
+        if max_evaluations is None:
+            max_evaluations = self.settings.get('max_evaluations')
         
         print(f"Starting architecture search with {self.optimizer.__class__.__name__}")
         print(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -100,9 +107,18 @@ class DeepSwarm:
         input_shape = dataset.training_examples.shape[1:]
         output_shape = len(np.unique(dataset.training_labels))
         
-        while not self.optimizer.is_finished():
+        while not self.optimizer.is_finished() and (
+            max_evaluations is None or self.evaluation_count < max_evaluations
+        ):
             if parallel_workers > 1:
-                self._parallel_evaluation_step(dataset, input_shape, output_shape, parallel_workers)
+                remaining_budget = (
+                    None if max_evaluations is None
+                    else max_evaluations - self.evaluation_count
+                )
+                self._parallel_evaluation_step(
+                    dataset, input_shape, output_shape,
+                    parallel_workers, remaining_budget
+                )
             else:
                 self._sequential_evaluation_step(dataset, input_shape, output_shape)
         
@@ -182,20 +198,32 @@ class DeepSwarm:
         dataset: Any,
         input_shape: Tuple[int, ...],
         output_shape: int,
-        num_workers: int
+        num_workers: int,
+        remaining_budget: Optional[int] = None
     ) -> None:
         """
-        Perform parallel evaluation of multiple topologies.
-        
+        Collect up to num_workers topologies and evaluate them.
+
+        Despite the parameter name, evaluation is sequential in implementation:
+        each candidate is created, trained, and evaluated one at a time.
+
         Args:
             dataset: Dataset object
             input_shape: Shape of input data
             output_shape: Number of output classes
-            num_workers: Number of parallel workers
+            num_workers: Maximum batch size
+            remaining_budget: Optional cap on how many candidates may be
+                    collected in this batch (the remaining evaluation budget)
         """
+        batch_limit = num_workers
+        if remaining_budget is not None:
+            batch_limit = min(batch_limit, max(0, remaining_budget))
+        if batch_limit <= 0:
+            return
+
         # Collect batch of topologies to evaluate
         batch = []
-        for _ in range(num_workers):
+        for _ in range(batch_limit):
             if self.optimizer.is_finished():
                 break
             
@@ -211,9 +239,7 @@ class DeepSwarm:
         if not batch:
             return
         
-        # Evaluate in parallel
-        # Note: Due to multiprocessing limitations, we use sequential evaluation
-        # but structure the code for future parallel implementation
+        # Evaluate sequentially despite the parallel_workers parameter name.
         for agent_id, topology, agent_state in batch:
             self.evaluation_count += 1
             

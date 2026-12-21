@@ -2,8 +2,6 @@
 Firefly Algorithm (FA) for Neural Architecture Search.
 """
 
-import random
-import copy
 import numpy as np
 from typing import Tuple, List, Dict, Any, Optional
 
@@ -55,6 +53,8 @@ class FireflyAlgorithm(EncodingMixin, BaseOptimizer):
         self.iteration = 0
         self.firefly_i = 0
         self.firefly_j = 0
+        self._snapshot_positions = None
+        self._snapshot_rewards = None
         self._init_encoding(self.search_space)
         
         # Initialize fireflies
@@ -79,52 +79,69 @@ class FireflyAlgorithm(EncodingMixin, BaseOptimizer):
     def _calculate_attractiveness(self, r: float) -> float:
         """Calculate attractiveness based on distance."""
         return self.beta0 * np.exp(-self.gamma * r ** 2)
+
+    def _take_snapshot(self) -> None:
+        """Cache all firefly positions and rewards for the current generation."""
+        self._snapshot_positions = [
+            firefly['position'].copy() for firefly in self.fireflies
+        ]
+        self._snapshot_rewards = [
+            firefly['reward'] for firefly in self.fireflies
+        ]
     
     def generate_topology(self) -> Tuple[Tuple[int, int], List[Dict[str, Any]], np.ndarray]:
         """
-        Generate movement for firefly i towards firefly j.
-        
+        Generate a candidate movement for the current firefly.
+
+        One firefly is evaluated per call. All attraction terms are computed
+        from the snapshot taken at the start of the generation, so updates
+        during the generation do not affect later proposals.
+
         Returns:
             Tuple of ((i, j), topology, new_position)
         """
-        fi = self.fireflies[self.firefly_i]
-        fj = self.fireflies[self.firefly_j]
-        
-        # Move firefly i towards j if j is brighter
-        if fj['reward'] > fi['reward']:
-            r = self._calculate_distance(fi['position'], fj['position'])
-            beta = self._calculate_attractiveness(r)
-            
-            # Movement equation
-            new_position = fi['position'] + beta * (fj['position'] - fi['position'])
-            new_position = np.clip(new_position, 0, 1)
-        else:
-            new_position = fi['position'].copy()
+        if self._snapshot_positions is None:
+            self._take_snapshot()
+
+        i = self.firefly_i
+        snapshot_i = self._snapshot_positions[i]
+        new_position = snapshot_i.copy()
+
+        # Move sequentially toward every peer that was brighter in the snapshot.
+        for j, snapshot_j in enumerate(self._snapshot_positions):
+            if self._snapshot_rewards[j] > self._snapshot_rewards[i]:
+                r = self._calculate_distance(new_position, snapshot_j)
+                beta = self._calculate_attractiveness(r)
+                new_position = new_position + beta * (snapshot_j - new_position)
+
+        new_position = new_position + self.alpha * (
+            np.random.rand(self.dimensions) - 0.5
+        )
+        new_position = np.clip(new_position, 0, 1)
         
         topology = self._discretize_position(new_position)
         
-        return (self.firefly_i, self.firefly_j), topology, new_position
-    
-    def _apply_random_movement(self) -> None:
-        """Apply random movement to all fireflies."""
-        for firefly in self.fireflies:
-            # Add small random perturbation
-            epsilon = self.alpha * (np.random.rand(self.dimensions) - 0.5)
-            firefly['position'] = np.clip(firefly['position'] + epsilon, 0, 1)
+        return (i, 0), topology, new_position
     
     def update(self, indices: Tuple[int, int], reward: float, state: Optional[np.ndarray] = None) -> None:
         """
         Update firefly position if new position is better.
-        
+
         Args:
             indices: Tuple of (i, j) firefly indices
             reward: Reward achieved by the candidate solution
             state: The new position that was evaluated
         """
-        i, j = indices
-        new_position = state
+        if isinstance(indices, tuple):
+            i = indices[0]
+        else:
+            i = int(indices)
+        new_position = (
+            state if state is not None
+            else self.fireflies[i]['position'].copy()
+        )
         
-        # Update if better
+        # Greedy acceptance: update only if better
         if reward > self.fireflies[i]['reward']:
             self.fireflies[i]['position'] = new_position.copy()
             self.fireflies[i]['reward'] = reward
@@ -134,18 +151,15 @@ class FireflyAlgorithm(EncodingMixin, BaseOptimizer):
             self._global_best_reward = reward
             self._global_best_topology = self._discretize_position(new_position)
         
-        # Advance indices
-        self.firefly_j += 1
-        if self.firefly_j >= self.population_size:
-            self.firefly_i += 1
-            self.firefly_j = 0
-        
+        # Advance to the next firefly; finish generation after N calls
+        self.firefly_i += 1
+        self.firefly_j = 0
         if self.firefly_i >= self.population_size:
-            # End of iteration - apply random movement and restart
-            self._apply_random_movement()
+            self.iteration += 1
             self.firefly_i = 0
             self.firefly_j = 0
-            self.iteration += 1
+            self._snapshot_positions = None
+            self._snapshot_rewards = None
     
     def is_finished(self) -> bool:
         """Check if optimization is complete."""
@@ -162,6 +176,14 @@ class FireflyAlgorithm(EncodingMixin, BaseOptimizer):
                 'position': f['position'].tolist(),
                 'reward': f['reward']
             } for f in self.fireflies],
+            'snapshot_positions': (
+                [p.tolist() for p in self._snapshot_positions]
+                if self._snapshot_positions is not None else None
+            ),
+            'snapshot_rewards': (
+                list(self._snapshot_rewards)
+                if self._snapshot_rewards is not None else None
+            ),
         })
         return state
     
@@ -179,3 +201,15 @@ class FireflyAlgorithm(EncodingMixin, BaseOptimizer):
                 'position': np.array(f_state['position']),
                 'reward': f_state['reward']
             })
+
+        snapshot_positions = state.get('snapshot_positions')
+        if snapshot_positions is not None:
+            self._snapshot_positions = [np.array(p) for p in snapshot_positions]
+        else:
+            self._snapshot_positions = None
+
+        snapshot_rewards = state.get('snapshot_rewards')
+        if snapshot_rewards is not None:
+            self._snapshot_rewards = list(snapshot_rewards)
+        else:
+            self._snapshot_rewards = None

@@ -189,8 +189,8 @@ class TestFireflyAlgorithmIsFinished:
     
     def test_not_finished_before_max_iterations(self, fa_optimizer):
         """Test optimizer not finished before max iterations."""
-        # Complete 2 iterations
-        for _ in range(fa_optimizer.population_size * fa_optimizer.population_size * 2):
+        # Complete 2 iterations (N evaluations per generation)
+        for _ in range(fa_optimizer.population_size * 2):
             indices, _, new_pos = fa_optimizer.generate_topology()
             fa_optimizer.update(indices, 50.0, new_pos)
         
@@ -198,8 +198,8 @@ class TestFireflyAlgorithmIsFinished:
     
     def test_finished_at_max_iterations(self, fa_optimizer):
         """Test optimizer finished at max iterations."""
-        # Complete 3 iterations (max is 3)
-        for _ in range(fa_optimizer.population_size * fa_optimizer.population_size * 3):
+        # Complete 3 iterations (max is 3; N evaluations per generation)
+        for _ in range(fa_optimizer.population_size * 3):
             indices, _, new_pos = fa_optimizer.generate_topology()
             fa_optimizer.update(indices, 50.0, new_pos)
         
