@@ -25,6 +25,7 @@ class ParticleSwarm(EncodingMixin, BaseOptimizer):
         inertia: Inertia weight (w) - controls exploration vs exploitation
         cognition: Cognitive coefficient (c1) - personal best influence
         social: Social coefficient (c2) - global best influence
+        v_max: Maximum velocity magnitude
         search_space: Dictionary defining the architecture search space
     """
     
@@ -39,6 +40,7 @@ class ParticleSwarm(EncodingMixin, BaseOptimizer):
                 - inertia: Inertia weight (default: 0.7)
                 - cognition: Personal influence (default: 1.5)
                 - social: Global influence (default: 1.5)
+                - v_max: Maximum velocity magnitude (default: 0.2)
                 - search_space: Architecture search space definition
         """
         super().__init__(settings)
@@ -47,6 +49,7 @@ class ParticleSwarm(EncodingMixin, BaseOptimizer):
         self.inertia = settings.get('inertia', 0.7)
         self.cognition = settings.get('cognition', 1.5)
         self.social = settings.get('social', 1.5)
+        self.v_max = settings.get('v_max', 0.2)
         self.search_space = settings.get('search_space', {})
         
         # Internal state
@@ -70,7 +73,7 @@ class ParticleSwarm(EncodingMixin, BaseOptimizer):
             position = np.random.rand(self.dimensions)
             particle = {
                 'position': position.copy(),
-                'velocity': np.random.rand(self.dimensions) * 0.1,
+                'velocity': np.random.uniform(-self.v_max, self.v_max, self.dimensions),
                 'best_position': position.copy(),
                 'best_reward': -1.0,
             }
@@ -117,7 +120,9 @@ class ParticleSwarm(EncodingMixin, BaseOptimizer):
         cognitive_term = self.cognition * r1 * (particle['best_position'] - particle['position'])
         social_term = self.social * r2 * (self._global_best_position - particle['position'])
         
-        particle['velocity'] = inertia_term + cognitive_term + social_term
+        particle['velocity'] = np.clip(
+            inertia_term + cognitive_term + social_term, -self.v_max, self.v_max
+        )
         
         # Update position and clamp to [0, 1]
         particle['position'] = np.clip(particle['position'] + particle['velocity'], 0, 1)

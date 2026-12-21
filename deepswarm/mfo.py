@@ -109,7 +109,7 @@ class MothFlameOptimizer(EncodingMixin, BaseOptimizer):
             new_position = moth['position'].copy()
         else:
             # Move moth towards corresponding flame using logarithmic spiral
-            flame_idx = min(self.moth_index, len(self.flames) - 1)
+            flame_idx = min(self.moth_index, self._flame_count - 1)
             flame = self.flames[flame_idx]
             
             # Calculate distance to flame

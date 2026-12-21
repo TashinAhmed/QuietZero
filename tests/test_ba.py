@@ -50,7 +50,7 @@ class TestBatAlgorithmInitialization:
         assert optimizer.alpha == 0.9
         assert optimizer.gamma == 0.9
         assert optimizer.r0 == 0.5
-        assert optimizer.a0 == 0.5
+        assert optimizer.a0 == 1.0
         assert optimizer.iteration == 0
         assert optimizer.bat_index == 0
     

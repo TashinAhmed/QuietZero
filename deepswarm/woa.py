@@ -64,14 +64,6 @@ class WhaleOptimization(EncodingMixin, BaseOptimizer):
             population.append(whale)
         return population
     
-    def _update_leader(self) -> None:
-        """Update leader position based on best reward."""
-        best_whale = max(self.population, key=lambda w: w['reward'])
-        if best_whale['reward'] > self._global_best_reward:
-            self._leader_position = best_whale['position'].copy()
-            self._global_best_reward = best_whale['reward']
-            self._global_best_topology = self._discretize_position(self._leader_position)
-    
     def generate_topology(self) -> Tuple[int, List[Dict[str, Any]], None]:
         """Get the next whale's topology for evaluation."""
         whale = self.population[self.whale_index]
@@ -81,37 +73,37 @@ class WhaleOptimization(EncodingMixin, BaseOptimizer):
     
     def _update_positions(self) -> None:
         """Update all whale positions using WOA equations."""
-        a = 2 - self.iteration * (2 / self.max_iterations)  # a decreases from 2 to 0
-        a2 = -1 + self.iteration * (-1 / self.max_iterations)  # a2 decreases from -1 to -2
+        a = 2 - 2 * self.iteration / max(1, self.max_iterations)
         
         for whale in self.population:
-            r = random.random()
-            a_rand = 2 * a * r - a
-            
-            # Exploitation: Shrinking encircling mechanism
-            if abs(a_rand) < 1:
-                # Encircle prey (move towards leader)
-                c = 2 * random.random()
-                distance = abs(c * self._leader_position - whale['position'])
-                whale['position'] = np.clip(
-                    self._leader_position - a_rand * distance, 0, 1
-                )
+            if random.random() < 0.5:
+                # Shrinking encircling mechanism or exploration
+                r = random.random()
+                a_rand = 2 * a * r - a
+                
+                if abs(a_rand) < 1:
+                    # Encircle prey (move towards leader)
+                    c = 2 * random.random()
+                    distance = abs(c * self._leader_position - whale['position'])
+                    whale['position'] = np.clip(
+                        self._leader_position - a_rand * distance, 0, 1
+                    )
+                else:
+                    # Exploration: Search for prey (random whale)
+                    random_whale = random.choice(self.population)
+                    c = 2 * random.random()
+                    distance = abs(c * random_whale['position'] - whale['position'])
+                    whale['position'] = np.clip(
+                        random_whale['position'] - a_rand * distance, 0, 1
+                    )
             else:
-                # Exploration: Search for prey (random whale)
-                random_whale = random.choice(self.population)
-                c = 2 * random.random()
-                distance = abs(c * random_whale['position'] - whale['position'])
+                # Spiral updating position (bubble net attack)
+                l = random.uniform(-1, 1)
+                distance_to_leader = abs(self._leader_position - whale['position'])
                 whale['position'] = np.clip(
-                    random_whale['position'] - a_rand * distance, 0, 1
+                    distance_to_leader * np.exp(self.b * l) * np.cos(2 * np.pi * l)
+                    + self._leader_position, 0, 1
                 )
-            
-            # Spiral updating position (bubble net attack)
-            l = (a2 - 1) * random.random() + 1
-            distance_to_leader = abs(self._leader_position - whale['position'])
-            whale['position'] = np.clip(
-                distance_to_leader * np.exp(self.b * l) * np.cos(2 * np.pi * l) 
-                + self._leader_position, 0, 1
-            )
             
             whale['reward'] = -1.0  # Reset for new evaluation
     
@@ -120,9 +112,10 @@ class WhaleOptimization(EncodingMixin, BaseOptimizer):
         self.population[whale_index]['reward'] = reward
         
         if reward > self._global_best_reward:
+            self._leader_position = self.population[whale_index]['position'].copy()
             self._global_best_reward = reward
             self._global_best_topology = self._discretize_position(
-                self.population[whale_index]['position']
+                self._leader_position
             )
         
         self.whale_index += 1
@@ -130,7 +123,6 @@ class WhaleOptimization(EncodingMixin, BaseOptimizer):
             self._update_positions()
             self.whale_index = 0
             self.iteration += 1
-            self._update_leader()
     
     def is_finished(self) -> bool:
         """Check if optimization is complete."""

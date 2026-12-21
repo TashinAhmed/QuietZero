@@ -29,7 +29,7 @@ class BatAlgorithm(EncodingMixin, BaseOptimizer):
         alpha: Loudness decay rate (default: 0.9)
         gamma: Pulse rate increase rate (default: 0.9)
         r0: Initial pulse rate (default: 0.5)
-        a0: Initial loudness (default: 0.5)
+        a0: Initial loudness (default: 1.0)
         search_space: Dictionary defining the architecture search space
     """
     
@@ -46,18 +46,21 @@ class BatAlgorithm(EncodingMixin, BaseOptimizer):
                 - alpha: Loudness decay (default: 0.9)
                 - gamma: Pulse rate increase (default: 0.9)
                 - r0: Initial pulse rate (default: 0.5)
-                - a0: Initial loudness (default: 0.5)
+                - a0: Initial loudness (default: 1.0)
                 - search_space: Architecture search space definition
+
+            Legacy aliases fmin, fmax, initial_loudness, and initial_pulse_rate
+            map to f_min, f_max, a0, and r0 respectively; canonical keys win.
         """
         super().__init__(settings)
         self.population_size = settings.get('population_size', 10)
         self.max_iterations = settings.get('max_iterations', 10)
-        self.f_min = settings.get('f_min', 0)
-        self.f_max = settings.get('f_max', 2)
+        self.f_min = settings.get('f_min', settings.get('fmin', 0.0))
+        self.f_max = settings.get('f_max', settings.get('fmax', 2.0))
         self.alpha = settings.get('alpha', 0.9)
         self.gamma = settings.get('gamma', 0.9)
-        self.r0 = settings.get('r0', 0.5)
-        self.a0 = settings.get('a0', 0.5)
+        self.r0 = settings.get('r0', settings.get('initial_pulse_rate', 0.5))
+        self.a0 = settings.get('a0', settings.get('initial_loudness', 1.0))
         self.search_space = settings.get('search_space', {})
         
         # Internal state
