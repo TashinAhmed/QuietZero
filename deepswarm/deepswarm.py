@@ -202,18 +202,20 @@ class DeepSwarm:
         remaining_budget: Optional[int] = None
     ) -> None:
         """
-        Collect up to num_workers topologies and evaluate them.
+        Evaluate up to num_workers candidates, one at a time.
 
         Despite the parameter name, evaluation is sequential in implementation:
-        each candidate is created, trained, and evaluated one at a time.
+        for each candidate we generate, evaluate, and update the optimizer
+        before generating the next one. This keeps optimizer-visible semantics
+        identical to the sequential path.
 
         Args:
             dataset: Dataset object
             input_shape: Shape of input data
             output_shape: Number of output classes
-            num_workers: Maximum batch size
+            num_workers: Maximum number of candidates to evaluate in this call
             remaining_budget: Optional cap on how many candidates may be
-                    collected in this batch (the remaining evaluation budget)
+                    evaluated in this call (the remaining evaluation budget)
         """
         batch_limit = num_workers
         if remaining_budget is not None:
@@ -221,53 +223,46 @@ class DeepSwarm:
         if batch_limit <= 0:
             return
 
-        # Collect batch of topologies to evaluate
-        batch = []
+        evaluated_any = False
         for _ in range(batch_limit):
             if self.optimizer.is_finished():
                 break
-            
+
             optimizer_output = self.optimizer.generate_topology()
             if len(optimizer_output) == 3:
                 agent_id, topology, agent_state = optimizer_output
             else:
                 agent_id, topology = optimizer_output
                 agent_state = None
-            
-            batch.append((agent_id, topology, agent_state))
-        
-        if not batch:
-            return
-        
-        # Evaluate sequentially despite the parallel_workers parameter name.
-        for agent_id, topology, agent_state in batch:
+
             self.evaluation_count += 1
-            
+            evaluated_any = True
+
             try:
                 reward = self._evaluate_topology(
                     topology, dataset, input_shape, output_shape
                 )
-                
+
                 if self.writer:
                     self.writer.add_scalar('Reward/current', reward, self.evaluation_count)
                     self.writer.add_scalar('Reward/best', self.optimizer.global_best_reward, self.evaluation_count)
-                
+
                 if agent_state is not None:
                     self.optimizer.update(agent_id, reward, agent_state)
                 else:
                     self.optimizer.update(agent_id, reward)
-                
+
                 self._log_progress(reward)
-                
+
             except Exception as e:
                 print(f"Error evaluating topology (agent {agent_id}): {e}")
                 if agent_state is not None:
                     self.optimizer.update(agent_id, 0, agent_state)
                 else:
                     self.optimizer.update(agent_id, 0)
-        
+
         # Save checkpoint
-        if self.checkpoint_dir:
+        if self.checkpoint_dir and evaluated_any:
             self._save_checkpoint()
     
     def _evaluate_topology(

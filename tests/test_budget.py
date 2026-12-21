@@ -67,7 +67,7 @@ def test_parallel_path_also_capped():
     backend = CountingBackend()
     ds = DeepSwarm(backend=backend, optimizer=InfiniteOptimizer(), settings={})
     ds.find_architecture(DummyDataset(), max_evaluations=7, parallel_workers=4)
-    assert backend.calls == 7
+    assert backend.calls == 7 and ds.evaluation_count == 7
 
 
 def test_budget_from_settings():

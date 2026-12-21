@@ -5,6 +5,7 @@ from deepswarm.aco import AntColony
 from deepswarm.abc import ArtificialBeeColony
 from deepswarm.ba import BatAlgorithm
 from deepswarm.cs import CuckooSearch
+from deepswarm.deepswarm import DeepSwarm
 from deepswarm.encoding import EncodingSchema
 from deepswarm.fa import FireflyAlgorithm
 from deepswarm.gwo import GreyWolfOptimizer
@@ -197,8 +198,100 @@ def test_aco_state_round_trip():
     assert restored.iteration == aco.iteration == 0
     assert restored._ant_index == aco._ant_index == 2
     assert restored._pending == aco._pending
+    assert restored._pending_rewards == aco._pending_rewards
     for expected, actual in zip(aco.pheromones, restored.pheromones):
         np.testing.assert_allclose(actual, expected)
+
+
+class ParallelCountingBackend:
+    def __init__(self):
+        self.calls = 0
+        self._current_topology = None
+        self.topologies = []
+
+    def create_model(self, topology, input_shape, output_shape):
+        self._current_topology = topology
+        return topology
+
+    def train_model(self, model, dataset, **kwargs):
+        self.calls += 1
+        self.topologies.append(self._current_topology)
+
+    def evaluate_model(self, model, dataset, **kwargs):
+        return float(self.calls)
+
+
+class ParallelDummyDataset:
+    training_examples = np.zeros((2, 1, 4, 4), dtype='float32')
+    training_labels = np.array([0, 1])
+    testing_examples = training_examples
+    testing_labels = training_labels
+
+
+def test_parallel_path_aco_interleaves_generate_and_update():
+    backend = ParallelCountingBackend()
+    aco = AntColony({'ant_count': 10, 'max_iterations': 2, 'search_space': S1})
+    generated_ids = []
+    dropped_ids = []
+    original_generate = aco.generate_topology
+    original_update = aco.update
+
+    def recording_generate():
+        result = original_generate()
+        generated_ids.append(result[0])
+        return result
+
+    def recording_update(agent_id, reward, state=None):
+        if agent_id not in aco._pending:
+            dropped_ids.append(agent_id)
+        return original_update(agent_id, reward, state)
+
+    aco.generate_topology = recording_generate
+    aco.update = recording_update
+
+    ds = DeepSwarm(backend=backend, optimizer=aco, settings={})
+    ds.find_architecture(ParallelDummyDataset(), max_evaluations=20, parallel_workers=4)
+
+    assert backend.calls == 20
+    assert ds.evaluation_count == 20
+    assert generated_ids == list(range(10)) * 2
+    assert dropped_ids == []
+    assert aco.iteration == 2
+    assert aco._pending == {}
+    assert len(backend.topologies) == 20
+
+
+def test_parallel_path_fa_interleaves_generate_and_update():
+    backend = ParallelCountingBackend()
+    fa = FireflyAlgorithm({'population_size': 10, 'max_iterations': 2, 'search_space': S1})
+    generated_ids = []
+    updated_ids = []
+    original_generate = fa.generate_topology
+    original_update = fa.update
+
+    def recording_generate():
+        result = original_generate()
+        generated_ids.append(result[0][0])
+        return result
+
+    def recording_update(indices, reward, state=None):
+        firefly_index = indices[0] if isinstance(indices, tuple) else indices
+        updated_ids.append(firefly_index)
+        return original_update(indices, reward, state)
+
+    fa.generate_topology = recording_generate
+    fa.update = recording_update
+
+    ds = DeepSwarm(backend=backend, optimizer=fa, settings={})
+    ds.find_architecture(ParallelDummyDataset(), max_evaluations=20, parallel_workers=4)
+
+    assert backend.calls == 20
+    assert ds.evaluation_count == 20
+    assert generated_ids == list(range(10)) * 2
+    assert updated_ids == list(range(10)) * 2
+    assert fa.iteration == 2
+    assert fa.firefly_i == 0
+    assert len(backend.topologies) == 20
 
 
 @pytest.mark.parametrize(
