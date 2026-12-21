@@ -297,7 +297,11 @@ class TestBatAlgorithmStateManagement:
 
 def test_best_position_tracks_best_evaluated_candidate(basic_settings):
     """BA's _best_position must follow the best evaluated candidate, not stay at zeros."""
-    opt = BatAlgorithm(basic_settings)
+    # Force the global-search branch (random.random() > pulse_rate is never
+    # true when pulse_rate == 1) so proposals cannot collapse to the zero
+    # vector via the scalar local-search walk around the initial zeros.
+    settings = dict(basic_settings, r0=1.0)
+    opt = BatAlgorithm(settings)
     rewards = [9.0, 1.0, 5.0, 2.0, 3.0]
     positions = []
     for i, reward in enumerate(rewards):
