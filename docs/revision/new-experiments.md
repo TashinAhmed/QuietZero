@@ -299,9 +299,11 @@ MNIST and Fashion-MNIST use no augmentation.
   which calls `retrain_and_test` with `HAND_DESIGNED_TOPOLOGY`.
 - Retraining seeds are derived from the search seed with the existing
   `derive_seed(search_seed, k)`: the single `core` winner retrain uses `k=0`;
-  a three-seed retrain uses `k=0,1,2`. The hand-designed baseline is evaluated
-  with seeds `[0, 1, 2]` per dataset (pre-specification: it is cheap compared
-  with the search and gives its spread).
+  a three-seed retrain uses `k=0,1,2` (pre-specification: the design fixes the
+  reliability-subset rule but not the seed schedule, so it is fixed here). The
+  hand-designed baseline is evaluated with seeds `[0, 1, 2]` per dataset
+  (pre-specification: it is cheap compared with the search and gives its
+  spread).
 
 | dataset | final epochs |
 | --- | --- |
@@ -475,11 +477,12 @@ table-only deliverable.
 - **Final best validation accuracy at B**: the last value of the best-so-far
   curve, recorded as `validation_best` (= `best_reward`) in the summary.
 - **Normalized improvement over random search at B**: for a method `m` and the
-  paired random-search run on the same dataset and seed,
-  `I = (a_m - a_random) / (1 - a_random)` for accuracies in [0, 1]
-  (`I = 0` if `a_random >= 1`); report the per-dataset mean and bootstrap CI.
-  This formula is pre-specified here because the design names the metric
-  without a formula.
+  paired random-search run on the same dataset and seed, first convert the
+  harness's percent-scale rewards to fractions, `a = reward / 100` (the
+  backend returns accuracy in percent, 0-100), then
+  `I = (a_m - a_random) / (1 - a_random)` (`I = 0` if `a_random >= 1`); report
+  the per-dataset mean and bootstrap CI. This formula is pre-specified here
+  because the design names the metric without a formula.
 - **AUC of best-so-far**: `metrics.auc_best_so_far(rewards)` = sum of the
   best-so-far curve divided by B (length-normalized).
 - **Evaluations to reach 95% of hand-designed validation accuracy**: train
@@ -538,8 +541,13 @@ from E6 (`mean_seconds`, `per_eval_seconds`).
 - Pairwise two-sided Wilcoxon signed-rank with Holm correction and Cliff's
   delta (`wilcoxon_posthoc(scores)`; rows contain `pvalue_raw`, `pvalue_holm`,
   `significant`, `cliffs_delta`, `win_rate_a`).
-- One-sided Wilcoxon against random search with win rate
-  (`wilcoxon_posthoc(scores, control="random", alternative="greater")`).
+- One-sided Wilcoxon against random search with win rate. Each comparison
+  pairs the control first (`method_a = "random"`), so the alternative that
+  the swarm method is better is `alternative="less"`:
+  `wilcoxon_posthoc(scores, control="random", alternative="less")`. The
+  method's win rate (fraction of paired seeds where the method beats random)
+  is `1 - win_rate_a` of the emitted row, because `win_rate_a` counts seeds
+  where `random` (as `method_a`) is greater.
 - Spearman correlations with permutation p-values for mechanism analyses,
   explicitly labelled exploratory (computed by the analysis script; see
   `## Deviations`).
@@ -676,3 +684,9 @@ implementation is authoritative for what is described above.
    device in the run metadata; the runner's summary records the settings
    fingerprint, optimizer class and timing, but not those three fields. They
    are recorded externally next to the results until the runner is extended.
+5. **E6 fixed-reference-architecture variant.** The design's E6 lists a dummy
+   zero-cost evaluator and a fixed reference architecture as overhead
+   reference points; the harness (`overhead.measure_optimizer_overhead`) and
+   the matrix above cover the optimizer-only dummy-evaluator variant. The
+   fixed-architecture variant is a candidate extension for the results phase
+   and is not pre-specified here.
