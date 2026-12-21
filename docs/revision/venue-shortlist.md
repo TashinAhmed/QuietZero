@@ -17,6 +17,11 @@
 | Applied Intelligence | Springer | Applied AI/ML; evolutionary and swarm optimisation fit | None (subscription route) | https://link.springer.com/journal/10489/how-to-publish-with-us | 2026-12-21 |
 | IEEE Transactions on Evolutionary Computation | IEEE | Core evolutionary computation, including NAS as evolutionary computation; strong fit | None (subscription route) | https://journals.ieeeauthorcenter.ieee.org/your-role-in-article-production/about-potential-article-processing-charges/ | 2026-12-21 |
 
+Note: the five Elsevier rows share Elsevier's official pricing-policy URL; the per-journal
+"Hybrid Open Access" classification (subscription publishing at no cost, OA optional) is
+recorded per journal in Elsevier's official APC price list linked from that page — see the
+per-journal rows quoted in the Verification log below.
+
 ## Ruled out
 
 | Venue | Publisher | Scope fit | Subscription route author fee | Policy URL | Accessed |
@@ -73,7 +78,7 @@ Advisory only; the final choice is the author's decision.
 ### IEEE Transactions on Evolutionary Computation (IEEE)
 - Fetched https://journals.ieeeauthorcenter.ieee.org/your-role-in-article-production/about-potential-article-processing-charges/ (HTTP 200, 2026-12-21). Exact sentence: "Although there is no cost for publishing with IEEE, you may wish to take advantage of some of our fee-based offerings listed below."
 - Fetched https://open.ieee.org/publishing-options/hybrid-journals/ (HTTP 200, 2026-12-21): "The majority of all IEEE transactions, journals, and letters offer a hybrid option, which permits both traditional subscription-based content as well as open access content."
-- Verified via https://open.ieee.org/wp-content/uploads/IEEE-Title-List-August-2026-Hybrid.xlsx (official IEEE hybrid title list, HTTP 200, 2026-12-21): row `T-EVC | IEEE Transactions on Evolutionary Computation | Hybrid Open Access | 1089-778X | 1941-0026`. Optional hybrid OA APC (2026): USD 2800 per https://open.ieee.org/for-authors/article-processing-charges/ - optional open-access pricing only.
+- Verified via https://open.ieee.org/wp-content/uploads/IEEE-Title-List-August-2026-Hybrid.xlsx (official IEEE hybrid title list, HTTP 200, 2026-12-21): row `T-EVC | IEEE Transactions on Evolutionary Computation | Hybrid Open Access | 1089-778X | 1941-0026`. This title-list row is the decisive TEVC evidence (the hybrid-options page's "majority of" sentence alone would be weaker); the author-center sentence establishes no mandatory publishing fee. Optional hybrid OA APC (2026): USD 2800 per https://open.ieee.org/for-authors/article-processing-charges/ - optional open-access pricing only.
 
 ### IEEE Access (IEEE) - ruled out
 - Fetched https://ieeeaccess.ieee.org/about/article-processing-charges/ (HTTP 200, 2026-12-21). Exact sentence: "**IEEE *Access* is a gold fully open access, multidisciplinary journal supported by article processing charges (APCs).**" The page states: "The APC is $2,160 per article (plus applicable local taxes) without page limits." Reason: mandatory APC.
