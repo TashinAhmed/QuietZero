@@ -7,6 +7,7 @@ import copy
 from typing import Tuple, List, Dict, Any, Optional
 
 from .base import BaseOptimizer
+from .encoding import EncodingSchema
 
 
 class AntColony(BaseOptimizer):
@@ -49,9 +50,11 @@ class AntColony(BaseOptimizer):
         # Internal state
         self.iteration = 0
         self.ant_count = settings.get('ant_count', self.max_iterations)
+        self._encoding = EncodingSchema(self.search_space)
         self.pheromones = self._initialize_pheromones()
         
         # Current topology being evaluated (for pheromone deposit)
+        self._current_choices = None
         self._current_topology = None
         self._local_best_reward = -1.0
     
@@ -78,33 +81,42 @@ class AntColony(BaseOptimizer):
             Tuple of (ant_id, topology, None) - no additional state needed for ACO
         """
         self.iteration += 1
-        topology = self._build_topology()
-        # Store current topology for pheromone deposit in update
+        choices = self._build_choices()
+        topology = self._encoding.decode_choices(choices)
+        # Store current choices/topology for pheromone deposit in update
+        self._current_choices = choices
         self._current_topology = topology
         return self.iteration - 1, topology, None
-    
-    def _build_topology(self) -> List[Dict[str, Any]]:
+
+    def _build_choices(self) -> Tuple[int, ...]:
+        """Sample one pheromone-guided choice index per schema dimension."""
+        return tuple(
+            self._choose_choice_index(dimension)
+            for dimension in self._encoding.dimensions
+        )
+
+    def _choose_choice_index(self, dimension) -> int:
+        """Sample a choice index for one dimension using current pheromone levels."""
+        pheromone_table = self.pheromones.get(dimension.layer_type, {}).get(
+            dimension.source_param
+        )
+        if not pheromone_table:
+            return random.randrange(len(dimension.values))
+        weights = [pheromone_table.get(value, 1.0) for value in dimension.values]
+        if sum(weights) <= 0:
+            return random.randrange(len(dimension.values))
+        return random.choices(range(len(dimension.values)), weights=weights, k=1)[0]
+
+    def _build_topology(self, choices: Optional[Tuple[int, ...]] = None) -> List[Dict[str, Any]]:
         """
-        Build a topology by having an ant traverse the search space.
+        Build a topology from choice indices or a freshly sampled choice tuple.
         
         Returns:
             List of layer dictionaries defining the neural network architecture
         """
-        topology = []
-        layer_sequence = ['conv2d', 'pool2d', 'conv2d', 'pool2d', 'flatten', 'dense', 'dense']
-        
-        for layer_type in layer_sequence:
-            node = {'type': layer_type}
-            if layer_type in self.search_space:
-                params = self.search_space[layer_type]
-                for param, values in params.items():
-                    if isinstance(values, list) and len(values) > 0:
-                        choices = self.pheromones[layer_type][param]
-                        chosen_value = self._probabilistic_choice(choices)
-                        node[param] = chosen_value
-            topology.append(node)
-        
-        return topology
+        if choices is None:
+            choices = self._build_choices()
+        return self._encoding.decode_choices(choices)
     
     def _probabilistic_choice(self, choices: Dict[Any, float]) -> Any:
         """

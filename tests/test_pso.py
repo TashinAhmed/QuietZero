@@ -304,7 +304,7 @@ class TestParticleSwarmDiscretizePosition:
     
     def test_discretize_position_deterministic(self, pso_optimizer):
         """Test same position gives same topology."""
-        position = np.array([0.5, 0.5, 0.5, 0.5, 0.5])
+        position = np.full(pso_optimizer.dimensions, 0.5)
         
         topology1 = pso_optimizer._discretize_position(position)
         topology2 = pso_optimizer._discretize_position(position)

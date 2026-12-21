@@ -9,9 +9,10 @@ import numpy as np
 from typing import Tuple, List, Dict, Any, Optional
 
 from .base import BaseOptimizer
+from .encoding import EncodingMixin
 
 
-class CuckooSearch(BaseOptimizer):
+class CuckooSearch(EncodingMixin, BaseOptimizer):
     """
     Cuckoo Search algorithm for Neural Architecture Search.
     
@@ -49,30 +50,10 @@ class CuckooSearch(BaseOptimizer):
         # Internal state
         self.iteration = 0
         self.nest_index = 0
-        self.topology_map, self.dimensions = self._create_topology_map()
+        self._init_encoding(self.search_space)
         
         # Initialize nests
         self.nests = self._initialize_nests()
-    
-    def _create_topology_map(self) -> Tuple[List[Dict[str, Any]], int]:
-        """Create a mapping from continuous position vector to discrete architecture."""
-        topology_map = []
-        dimensions = 0
-        layer_sequence = ['conv2d', 'pool2d', 'conv2d', 'pool2d', 'flatten', 'dense', 'dense']
-        
-        for layer_type in layer_sequence:
-            if layer_type in self.search_space:
-                params = self.search_space[layer_type]
-                for param, values in params.items():
-                    if isinstance(values, list) and len(values) > 0:
-                        topology_map.append({
-                            'layer_type': layer_type,
-                            'param': param,
-                            'values': values
-                        })
-                        dimensions += 1
-        
-        return topology_map, dimensions
     
     def _initialize_nests(self) -> List[Dict[str, Any]]:
         """Initialize nests with random positions."""
@@ -85,31 +66,6 @@ class CuckooSearch(BaseOptimizer):
             }
             nests.append(nest)
         return nests
-    
-    def _discretize_position(self, position: np.ndarray) -> List[Dict[str, Any]]:
-        """Convert a continuous position vector to a discrete neural network topology."""
-        topology_dict = {}
-        topology = []
-        
-        for i, pos in enumerate(position):
-            map_item = self.topology_map[i]
-            layer_type = map_item['layer_type']
-            param = map_item['param']
-            values = map_item['values']
-            
-            choice_index = min(int(pos * len(values)), len(values) - 1)
-            
-            if layer_type not in topology_dict:
-                topology_dict[layer_type] = {'type': layer_type}
-            
-            topology_dict[layer_type][param] = values[choice_index]
-        
-        layer_sequence = ['conv2d', 'pool2d', 'conv2d', 'pool2d', 'flatten', 'dense', 'dense']
-        for l_type in layer_sequence:
-            if l_type in topology_dict:
-                topology.append(topology_dict[l_type])
-        
-        return topology
     
     def _levy_flight(self) -> np.ndarray:
         """
