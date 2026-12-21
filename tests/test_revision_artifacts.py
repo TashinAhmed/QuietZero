@@ -89,3 +89,38 @@ def test_manuscript_skeleton_and_no_old_pilot_claims():
     assert "\\PH{" in paper and "\\PH{}" not in paper
     assert "QuietZero: A Controlled Empirical Study of Swarm-Intelligence Optimizers for Neural Architecture Search" in paper
     assert "Data and Code Availability" in paper and "AI-Use Disclosure" in paper
+
+
+REQUIRED_CITE_KEYS = (
+    "ahmed2026quietzero", "dorigo2004aco", "kennedy1995pso", "karaboga2005abc",
+    "mirjalili2014gwo", "mirjalili2016woa", "mirjalili2015mfo", "yang2009cs",
+    "yang2008fa", "yang2010ba", "pattio2019deepswarm", "zoph2018nas",
+    "real2019amoebanet", "liu2019darts", "xie2022benchenas", "lankford2020opennas",
+    "fernandes2019psocnn", "deligkaris2024random", "evoxbench", "tian2017platemo",
+    "naslib2020", "nasbenchsuite2022", "nni",
+)
+
+def _cite_keys(paper):
+    keys = []
+    for match in re.finditer(r"\\cite\w*(?:\[[^\]]*\])*\{([^}]+)\}", paper):
+        keys.extend(k.strip() for k in match.group(1).split(","))
+    return set(keys)
+
+def _bibitems(refs):
+    return dict(re.findall(r"\\bibitem\{([^}]+)\}(.*?)(?=\\bibitem\{|\\end\{thebibliography\})", refs, re.S))
+
+def test_references_required_verified_and_cited():
+    paper = _stripped("paper_revised.tex")
+    refs = _stripped("references_revised.tex")
+    items = _bibitems(refs)
+    cited = _cite_keys(paper)
+    for key in REQUIRED_CITE_KEYS:
+        assert key in items, f"missing bibitem {key}"
+        assert key in cited, f"required reference {key} is not cited"
+        assert re.search(r"https?://|doi\.org", items[key]), f"no DOI/URL for {key}"
+    assert cited <= set(items), f"undefined citations: {sorted(cited - set(items))}"
+    assert len(items) == len(re.findall(r"\\bibitem\{", refs))
+    assert "tab:positioning" in paper
+    for system in ("OpenNAS", "BenchENAS", "psoCNN", "EvoXBench", "PlatEMO",
+                   "NASLib", "NAS-Bench-Suite", "NNI"):
+        assert system in paper

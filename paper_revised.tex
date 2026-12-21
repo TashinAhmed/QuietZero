@@ -108,7 +108,142 @@ dynamics, and the guidance that follows---and we treat the framework as an instr
 than as a novel algorithm.
 
 \section{Background and Related Work}\label{sec:related}
-\PH{Related work: NAS paradigms, swarm-based NAS systems, and benchmarking platforms to be completed in the related-work pass}
+
+This section situates the study within three strands of work: the neural architecture search (NAS)
+paradigms whose compute demands motivate controlled comparisons, the swarm-intelligence
+metaheuristics that have been adapted to architecture search, and the benchmarking platforms and
+toolkits on which NAS experiments are commonly built. We close with an explicit positioning of this
+paper and a coarse capability comparison in Table~\ref{tab:positioning}.
+
+\subsection{Neural architecture search and its compute cost}
+
+NAS treats architecture design as an optimization problem over a space of candidate networks, with a
+search strategy proposing architectures, an evaluator scoring them, and a budget governing how many
+evaluations are possible. Three paradigms dominate. Reinforcement-learning controllers sample
+architectures from a policy and update it from validation rewards; the transferable-architecture work
+of \citet{zoph2018nas} popularized this pattern and produced models that transferred well across
+image-recognition tasks, but the search itself consumed large GPU budgets. Evolutionary methods
+maintain a population of architectures and apply mutation and selection; regularized evolution in the
+AmoebaNet line \citep{real2019amoebanet} matched or exceeded reinforcement-learning discoveries while
+remaining conceptually simple, at the cost of training many candidate models. Gradient-based methods
+relax the discrete choice to a differentiable mixture of operations, as in DARTS
+\citep{liu2019darts}, which reduces search cost substantially but couples the candidate operations
+through a supernet and carries a corresponding memory footprint.
+
+Because each paradigm measures cost differently---GPU-days of training, number of evaluated models,
+or supernet epochs---headline accuracies are difficult to attribute to the search strategy itself.
+Differences in search space, training recipe, and evaluation budget can swamp differences between
+optimizers, and a method that appears stronger may simply have been allowed more training calls or a
+more favorable encoding. This tension motivates comparisons that hold the space, the evaluation rule,
+and the budget fixed, which is the role of the protocol in this paper.
+
+\subsection{Swarm-intelligence approaches to neural architecture search}
+
+Swarm-intelligence metaheuristics are population-based, gradient-free, and operate naturally on
+discrete representations. The family includes particle swarm optimization \citep{kennedy1995pso},
+ant colony optimization \citep{dorigo2004aco}, artificial bee colony \citep{karaboga2005abc}, the grey
+wolf optimizer \citep{mirjalili2014gwo}, the whale optimization algorithm \citep{mirjalili2016woa},
+moth-flame optimization \citep{mirjalili2015mfo}, cuckoo search \citep{yang2009cs}, the firefly
+algorithm \citep{yang2008fa}, and the bat algorithm \citep{yang2010ba}. Each maintains a population of
+candidate solutions and updates it from local or global best information, which makes the family an
+appealing fit for the combinatorial space of layer types, widths, and connectivity patterns.
+Several members have been adapted to NAS.
+
+psoCNN \citep{fernandes2019psocnn} encodes CNN architectures as particles and applies particle swarm
+optimization to architectural hyperparameters such as layer counts, filter numbers, kernel sizes,
+and pooling choices for image classification. Its evaluation protocol trains each candidate network
+on the target dataset and uses the resulting classification accuracy as the fitness signal.
+
+BenchENAS \citep{xie2022benchenas} is a benchmarking platform rather than a single optimizer. It
+exposes eight evolutionary NAS algorithms under uniform settings, designs an efficient evaluation
+scheme that exploits population characteristics, and thereby targets fair comparison between
+algorithms; it is open source and configurable.
+
+OpenNAS \citep{lankford2020opennas} combines particle swarm optimization and ant colony optimization
+within one framework for NAS, optimizing network architectures and evaluating candidates by training
+them on the task dataset.
+
+DeepSwarm \citep{pattio2019deepswarm} applies ant colony optimization to NAS: ants traverse a graph
+whose nodes encode possible layer configurations, and pheromone trails reinforce promising paths while
+candidate architectures are trained and evaluated during the search.
+
+More recently, \citet{deligkaris2024random} evaluated a PSO-based NAS strategy (evobpso) against
+random search and twelve literature methods for chain-structured CNNs on ten datasets, using thirty
+independent executions to quantify the difference between PSO and random search. The study
+illustrates how much of the apparent benefit of a swarm optimizer can depend on the baseline it is
+compared with, and therefore how important an explicit, equal-budget protocol is.
+
+\subsection{Benchmarking platforms and tools}
+
+A parallel line of work builds infrastructure that makes NAS experiments cheaper or more comparable.
+
+EvoXBench \citep{evoxbench} formulates NAS tasks as multiobjective optimization problems and provides
+an end-to-end pipeline that generates benchmark problems from architecture--performance data using
+surrogate models, so that evolutionary multiobjective algorithms can be run without GPUs or deep
+learning frameworks.
+
+PlatEMO \citep{tian2017platemo} is a MATLAB platform that collects more than fifty multiobjective
+evolutionary algorithms and more than one hundred test problems together with widely used performance
+indicators. It is a general optimization environment in which NAS benchmark problems can be
+instantiated on the algorithm side.
+
+NASLib \citep{naslib2020} is a modular library providing search spaces, optimizers, and benchmark
+interfaces for NAS research, and NAS-Bench-Suite \citep{nasbenchsuite2022} aggregates NAS benchmarks
+and evaluation tooling into a unified suite with the aim of making NAS evaluations easier and more
+reproducible. NNI \citep{nni} is Microsoft's general-purpose AutoML toolkit, covering hyperparameter
+optimization, NAS strategies, and model compression through a common configuration interface.
+
+Table~\ref{tab:positioning} summarizes these systems, together with QuietZero
+\citep{ahmed2026quietzero}, along a small number of coarse capability dimensions.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}p{3.4cm} >{\raggedright\arraybackslash}X
+    >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm}
+    >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm}
+    >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{1.55cm}@{}}
+\toprule
+System & Primary focus & Swarm opt.\ via one interface & Shared discrete encoding & Exact training-call budget & Multi-dataset training-based & Surrogate / NAS-bench & Open source \\
+\midrule
+QuietZero (this work)~\citep{ahmed2026quietzero} & Controlled empirical comparison of swarm optimizers for NAS & Yes (9) & Yes & Yes ($B$-call) & Yes (5) & No & Yes \\
+OpenNAS~\citep{lankford2020opennas} & NAS with PSO and ACO & Partial (PSO, ACO) & N/A (not reported) & N/A (not reported) & N/A (not reported) & N/A (not reported) & N/A (not reported) \\
+BenchENAS~\citep{xie2022benchenas} & Benchmarking platform for evolutionary NAS & Partial (evolutionary) & Partial (common settings) & N/A (not reported) & N/A (not reported) & N/A (not reported) & Yes \\
+psoCNN~\citep{fernandes2019psocnn} & PSO for CNN architectures & No (PSO only) & N/A (PSO encoding) & N/A (not reported) & N/A (not reported) & N/A (not reported) & N/A (not reported) \\
+Deligkaris baseline~\citep{deligkaris2024random} & PSO versus random search for CNN NAS & No (PSO only) & N/A (chain CNN encoding) & N/A (not reported) & Partial (10 datasets) & No (training-based) & N/A (not reported) \\
+NASLib~\citep{naslib2020} & Modular NAS library & No (not swarm-specific) & Partial (modular spaces) & N/A (not reported) & Partial (benchmarks) & Yes & Yes \\
+NAS-Bench-Suite~\citep{nasbenchsuite2022} & Suite of NAS benchmarks & No & N/A (benchmark-specific) & N/A (not reported) & Partial (tabular results) & Yes (tabular) & Yes \\
+NNI~\citep{nni} & General AutoML/NAS toolkit & No (not swarm-specific) & N/A (not reported) & N/A (not reported) & No & Partial & Yes \\
+EvoXBench~\citep{evoxbench} & NAS as multiobjective benchmark problems & No & N/A (problem formulation) & N/A (not reported) & No (surrogate-based) & Yes & Yes \\
+PlatEMO~\citep{tian2017platemo} & Multiobjective evolutionary optimization platform & Partial (many metaheuristics) & N/A (not reported) & N/A (not reported) & No (general test problems) & Partial & Yes \\
+\bottomrule
+\end{tabularx}
+\caption{Coarse capability comparison of QuietZero with NAS systems and benchmarking platforms.
+Rows are systems with their references; columns summarize what each provides.
+\emph{Yes}, \emph{No}, \emph{Partial} and \emph{N/A} denote supported, not supported, partially
+supported, and not applicable or not reported by the cited source, respectively.
+Entries reflect the cited papers, documentation and repository versions at the access date
+(2026-12-21); capability summaries are intentionally coarse.}
+\label{tab:positioning}
+\end{table*}
+
+\subsection{Positioning of this work}
+
+This paper is an empirical study built on the audited QuietZero framework
+\citep{ahmed2026quietzero}; it makes no algorithmic-novelty claim and introduces no new
+metaheuristic. QuietZero does not replace surrogate or tabular benchmarks such as EvoXBench
+\citep{evoxbench}, NAS-Bench-Suite \citep{nasbenchsuite2022}, or the benchmark interfaces of NASLib
+\citep{naslib2020}: those platforms answer questions about algorithm behaviour under cheap,
+repeatable evaluation, whereas this study performs training-based black-box evaluation of every
+candidate on a common discrete space and counts every training call exactly. Nor does it replace the
+general optimization infrastructure of PlatEMO \citep{tian2017platemo} or the AutoML tooling of NNI
+\citep{nni}; it is complementary to them, contributing a single interface for nine swarm optimizers, a
+shared per-occurrence encoding, and exact budget accounting, as summarized in Table~\ref{tab:positioning}.
+The distinguishing combination is the joint presence of those three properties together with a
+multi-dataset training-based protocol, which is what makes the per-optimizer comparisons in this paper
+controlled rather than confounded by budget or representation.
 
 \section{The QuietZero Framework}\label{sec:framework}
 \PH{Framework: architecture and components---shared encoding, model builder, sequential evaluation and budget accounting---to be completed in the framework pass}
