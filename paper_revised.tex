@@ -96,9 +96,10 @@ Our contributions are:
           architecture-to-model builder, and exact budget accounting, described in Section~\ref{sec:framework}.
     \item \textbf{A pre-specified, equal-budget, multi-dataset protocol} with validation/test isolation,
           baselines, multiple seeds, and nonparametric statistics, detailed in Section~\ref{sec:protocol}.
-    \item \textbf{An empirical characterization of the nine optimizers} in Section~\ref{sec:optimizers},
-          covering exploration/exploitation dynamics and fitness-landscape correlates, with the per-dataset
-          results reported in Section~\ref{sec:results} pending the final experimental run.
+    \item \textbf{A pre-specified empirical characterization of the nine optimizers}, covering
+          exploration/exploitation dynamics and fitness-landscape correlates; the algorithms themselves are
+          described in Section~\ref{sec:optimizers}, and the per-dataset results in
+          Section~\ref{sec:results} are reported once the final experimental run completes.
     \item \textbf{Practical guidance and honest limitations}, discussed in Section~\ref{sec:discussion}
           (threats to validity in Section~\ref{sec:threats}) and summarized in Section~\ref{sec:conclusion},
           with related work and positioning in Section~\ref{sec:related}.
@@ -399,8 +400,8 @@ own dimension's pheromone row. Rewards are recorded per ant, but pheromone evapo
 batched: both run once, when the last ant of a generation has been updated, and deposition is applied
 only for ants with positive reward (deposit $q\cdot\text{reward}/100$ on the chosen entries). The global
 best is updated immediately on every improving reward, so a truncated generation still contributes to the
-best solution. The heuristic in the roulette weight is uniform ($\eta=1$), so the $\beta$ exponent is
-inert at the fixed settings.
+best solution. The roulette weight is the raw pheromone level: no heuristic term is added and neither
+exponent ($\alpha$, $\beta$) is applied at the fixed settings, so $\beta$ has no effect.
 
 \subsection{Particle swarm optimization (PSO)}
 Each particle holds a position in the unit hypercube, a velocity and a personal best. Velocities are
@@ -631,8 +632,8 @@ dataset; raw accuracies are never averaged across datasets.
 
 In the main benchmark, all nine swarm optimizers run with population $N = 10$ and the frozen
 algorithm-specific settings of Table~\ref{tab:optimizer-config}; no
-hyperparameter is tuned on the benchmark datasets. The scaling experiment of
-Section~\ref{sec:protocol} varies $N$ explicitly (E3). The generation horizon is
+hyperparameter is tuned on the benchmark datasets. The scaling experiment (E3,
+Table~\ref{tab:experiments}) varies $N$ explicitly. The generation horizon is
 $\lceil B / (\text{evaluations per generation}) \rceil$, with $2N$ evaluations
 per ABC cycle and $N$ per generation for the other swarm methods. The driver
 counts every training call, clips the final generation's batch to the remaining
@@ -666,8 +667,8 @@ in \texttt{full} (adding regularized evolution), over 5 datasets, 10 seeds and
 $B = 100$, i.e., 50,000 candidate trainings in \texttt{core} and 55,000 in
 \texttt{full}. E2 reuses the E1 logs for search-dynamics metrics and adds
 landscape probes per dataset: 300 uniform-random architectures plus 100 base
-architectures with all 16 one-coordinate neighbours, i.e., 1,900 trainings per
-dataset and 9,500 over the five datasets. E3 extends the benchmark to
+architectures with all 16 one-coordinate neighbours, i.e., 2,000 trainings per
+dataset including the base evaluations (10,000 over the five datasets). E3 extends the benchmark to
 CIFAR-10 and Fashion-MNIST with 10 methods and 5 seeds over
 $B \in \{50, 100, 200\}$ and $N \in \{5, 10, 20\}$; the $B=100$, $N=10$ cell is
 shared, giving five pre-specified cells per method, dataset and seed. E4
@@ -689,7 +690,7 @@ experiments.
 ID & Purpose & Factors & Size \\
 \midrule
 E1 & Main benchmark & Nine swarms + random search (10 methods; 11 in \texttt{full} with evolution) $\times$ 5 datasets $\times$ 10 seeds $\times$ $B = 100$, S1 & 50,000 candidate trainings (\texttt{core}); 55,000 (\texttt{full}) \\
-E2 & Search dynamics and landscape analysis & Reuse E1 logs; per dataset 300 uniform-random architectures + 100 base architectures $\times$ 16 one-coordinate neighbours & 1,900 trainings per dataset (9,500 total) \\
+E2 & Search dynamics and landscape analysis & Reuse E1 logs; per dataset 300 uniform-random architectures + 100 base architectures $\times$ 16 one-coordinate neighbours & 2,000 trainings per dataset incl.\ base evaluations (10,000 total) \\
 E3 & Budget and population scaling & CIFAR-10 and Fashion-MNIST; 10 methods; 5 seeds; $B \in \{50, 100, 200\}$, $N \in \{5, 10, 20\}$ & 5 pre-specified cells per (method, dataset, seed) \\
 E4 & Final test and human baseline & Final retraining of all E1 winners + hand-designed CNN & 1 seed per winner + 60-run reliability subset at 3 seeds (\texttt{core}); 3 seeds per winner (\texttt{full}) \\
 E5 & Variable-depth generality & S2 on CIFAR-10 and Fashion-MNIST; nine swarms + random search; 5 seeds; $B = 100$ & Deferred: S2 is not implemented \\
@@ -1154,15 +1155,17 @@ Section~\ref{sec:limitations}.
 \PH{two-to-three-sentence result-dependent conclusion from the final per-dataset tables}
 
 \section*{Data and Code Availability}
-The QuietZero framework, the benchmark harness (\texttt{experiments/benchmark/})
-and the analysis scripts behind this manuscript are openly available at
+The QuietZero framework and the benchmark harness (\texttt{experiments/benchmark/})
+are openly available at
 \url{https://github.com/TashinAhmed/QuietZero} under the MIT license. All new
 results, configurations, seeds, raw logs and analysis scripts are reproducible
 from that repository: every protocol constant is fixed in the configuration
 described in Section~\ref{sec:protocol}, the harness records one JSONL line per
-candidate evaluation together with a summary per run, and the tables in this
-manuscript are generated from those logs by \texttt{report.py} rather than
-entered by hand.
+candidate evaluation together with a summary per run, and the per-dataset
+tables in this manuscript are generated from those logs by
+\texttt{experiments/benchmark/report.py} rather than entered by hand. The
+figure- and permutation-analysis scripts used for the remaining tables and
+figures accompany the populated results in the same repository.
 \PH{Archival DOI or URL (e.g.\ Zenodo) to be added after release}
 
 \section*{AI-Use Disclosure}

@@ -215,3 +215,13 @@ def test_revision_docs_exist_and_readme_links_all():
         assert (ROOT / "docs/revision" / name).exists()
     for name in ("paper_revised.tex", "references_revised.tex"):
         assert (ROOT / name).exists()
+
+def test_e2_probe_count_matches_harness():
+    """E2 trains every sampled architecture (base included):
+    300 random + 100 x (1 + 16) = 2,000 trainings per dataset."""
+    protocol = re.sub(r"\s+", " ", (ROOT / "docs/revision/new-experiments.md").read_text(encoding="utf-8"))
+    paper = re.sub(r"\s+", " ", _stripped("paper_revised.tex"))
+    for text, name in ((protocol, "new-experiments.md"), (paper, "paper_revised.tex")):
+        assert "1,900" not in text, f"stale E2 probe count in {name}"
+        assert "9,500" not in text, f"stale E2 total in {name}"
+        assert "2,000 trainings per dataset" in text, name

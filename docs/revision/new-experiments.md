@@ -440,6 +440,13 @@ at N = 10, and N in {5, 10, 20} at B = 100, with the (B=100, N=10) cell shared
 each cell with
 `run_single(RunSpec(dataset=..., method=..., seed=..., budget=..., population=..., preset="core"), datasets, output_dir)`
 using `make_staged_datasets(dataset, root="./data", seed=0)`.
+**Use a distinct output directory per (B, N) cell** — for example
+`experiments/results_e3/B{budget}_N{population}` — because `run_single` writes
+to `raw/{preset}/{dataset}/{space}/{method}/seed{seed}.jsonl` under the output
+directory and a re-run with a different budget/population replaces a
+non-matching summary. Never point an E3 cell at the E1 output directory
+(`experiments/results_v2`), or the E1 results and the E4 reliability-subset
+selection would be overwritten or mixed.
 
 ### E4 - Final test and human baseline
 
@@ -546,9 +553,12 @@ from E6 (`mean_seconds`, `per_eval_seconds`).
   pairs the control first (`method_a = "random"`), so the alternative that
   the swarm method is better is `alternative="less"`:
   `wilcoxon_posthoc(scores, control="random", alternative="less")`. The
-  method's win rate (fraction of paired seeds where the method beats random)
-  is `1 - win_rate_a` of the emitted row, because `win_rate_a` counts seeds
-  where `random` (as `method_a`) is greater.
+  method's win rate is the fraction of paired seeds where the method beats
+  random, computed directly as `float(np.mean(b > a))` on the pair (ties count
+  as non-wins; equivalently `1 - win_rate_a` only when no paired seed ties).
+  The one-sided comparisons are Holm-corrected within the family emitted by
+  one `wilcoxon_posthoc(..., control="random")` call (9 comparisons at the
+  core preset), which is separate from the 45-comparison two-sided family.
 - Spearman correlations with permutation p-values for mechanism analyses,
   explicitly labelled exploratory (computed by the analysis script; see
   `## Deviations`).
@@ -691,3 +701,8 @@ implementation is authoritative for what is described above.
    the matrix above cover the optimizer-only dummy-evaluator variant. The
    fixed-architecture variant is a candidate extension for the results phase
    and is not pre-specified here.
+6. **Aligned-rank cross-dataset summary.** The design mentions an aligned-rank
+   summary across datasets as an alternative to per-dataset Friedman; the
+   harness exposes no aligned-rank helper, so it would be computed by the
+   analysis script (or reported per dataset only). Not implemented in the
+   current harness.
