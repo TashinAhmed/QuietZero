@@ -140,3 +140,19 @@ def test_framework_and_optimizer_sections_are_accurate():
     assert re.search(r"sequential evaluation", paper, re.I)
     assert re.search(r"pickle", paper, re.I)
     assert not re.search(r"checkpoints? (?:are|is) (?:saved as )?json", paper, re.I)
+
+
+def test_manuscript_protocol_matches_config():
+    paper = _stripped("paper_revised.tex")
+    from experiments.benchmark.config import PRESETS, FINAL_EPOCHS, SEARCH_METHODS, FULL_METHODS
+    for token in ("20,736", "10,000", "2,000", "B = 100", "100 candidate trainings",
+                  "validation", "official test", "Friedman", "Wilcoxon", "Holm",
+                  "Cliff", "random search", "hand-designed", "core", "full"):
+        assert token.lower() in paper.lower(), token
+    assert len(SEARCH_METHODS) == 10 and len(FULL_METHODS) == 11
+    for dataset in FINAL_EPOCHS:
+        assert dataset in paper
+    for label in ("tab:s1-space", "tab:experiments"):
+        assert f"\\label{{{label}}}" in paper and f"\\ref{{{label}}}" in paper
+    assert "\\label{sec:threats}" in paper and "\\ref{sec:threats}" in paper
+    assert "not implemented" in paper.lower() or "does not implement" in paper.lower()

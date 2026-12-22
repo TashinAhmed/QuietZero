@@ -99,9 +99,9 @@ Our contributions are:
     \item \textbf{An empirical characterization of the nine optimizers} in Section~\ref{sec:optimizers},
           covering exploration/exploitation dynamics and fitness-landscape correlates, with the per-dataset
           results reported in Section~\ref{sec:results} pending the final experimental run.
-    \item \textbf{Practical guidance and honest limitations}, discussed in Section~\ref{sec:discussion} and
-          summarized in Section~\ref{sec:conclusion}, with related work and positioning in
-          Section~\ref{sec:related}.
+    \item \textbf{Practical guidance and honest limitations}, discussed in Section~\ref{sec:discussion}
+          (threats to validity in Section~\ref{sec:threats}) and summarized in Section~\ref{sec:conclusion},
+          with related work and positioning in Section~\ref{sec:related}.
 \end{enumerate}
 
 We make no algorithmic contribution: none of the nine optimizers is new, and we do not propose a modified
@@ -484,13 +484,339 @@ exactly one coordinate to a different value, evaluates the child, and retires th
 population exceeds 10 (first-in-first-out aging).
 
 \section{Experimental Protocol}\label{sec:protocol}
-\PH{Protocol: datasets, search space, presets, baselines, seeds and statistical tests to be completed in the protocol pass}
+
+This section states the protocol before the final experimental run. Every
+constant matches the canonical benchmark configuration
+(\texttt{experiments/benchmark/config.py}) and the runnable protocol document
+kept with the repository; the protocol was fixed before any benchmark result
+was inspected.
+
+\subsection{Research questions}
+
+The study is organized around five pre-specified questions:
+\begin{itemize}
+    \item \textbf{RQ1 --- Efficacy over chance.} Do the swarm-intelligence
+          optimizers find better architectures than uniform random search at the
+          same number of training evaluations, on each dataset separately?
+    \item \textbf{RQ2 --- Ranking and reliable pairwise differences.} How do the
+          nine optimizers rank against each other, and which pairwise
+          differences are large and reliable across seeds (effect sizes,
+          corrected significance)?
+    \item \textbf{RQ3 --- Mechanism.} Can measured search dynamics (unique
+          fraction, Hamming distance, per-dimension entropy, best-so-far update
+          count) and measured fitness-landscape properties (neighbour
+          correlation, roughness, neutrality) explain the dataset-dependent
+          rankings?
+    \item \textbf{RQ4 --- Cost at equal evaluations.} At a fixed budget of
+          training calls, how much wall-clock cost is training versus
+          optimizer-only overhead, and how does anytime quality (AUC of
+          best-so-far) differ between optimizers?
+    \item \textbf{RQ5 --- Generality.} Do the conclusions hold on additional
+          datasets, on the S2 variable-depth space (secondary extension), and
+          across budget and population settings?
+\end{itemize}
+
+\subsection{Search space}
+
+All main experiments search S1. The skeleton is
+\texttt{conv2d -> pool2d -> conv2d -> pool2d -> flatten -> dense -> dense}, and
+the schema creates one dimension per searched parameter of each layer
+occurrence (Section~\ref{sec:framework}). Table~\ref{tab:s1-space} lists the
+per-occurrence choices: the two convolution nodes have 12 choices each, the two
+pooling nodes 2 each, and the two dense nodes 6 each, giving 12 independent
+choice dimensions and 20,736 distinct topologies
+($(3\cdot2\cdot2)^2 \cdot 2^2 \cdot (3\cdot2)^2 = 144 \cdot 4 \cdot 36 = 20,736$).
+Pool size is fixed at 2 and is not searched, and no dropout or other optional
+node is part of S1.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}c l p{9.4cm} c@{}}
+\toprule
+\# & Layer & Searched parameters at this occurrence & Choices \\
+\midrule
+1 & conv2d & filters $\{16, 32, 64\}$ $\times$ kernel size $\{3, 5\}$ $\times$ activation $\{\text{relu}, \text{tanh}\}$ & 12 \\
+2 & pool2d & pool type $\{\text{max}, \text{avg}\}$; pool size fixed at 2 & 2 \\
+3 & conv2d & filters $\{16, 32, 64\}$ $\times$ kernel size $\{3, 5\}$ $\times$ activation $\{\text{relu}, \text{tanh}\}$ & 12 \\
+4 & pool2d & pool type $\{\text{max}, \text{avg}\}$; pool size fixed at 2 & 2 \\
+5 & flatten & none (fixed) & 1 \\
+6 & dense & units $\{64, 128, 256\}$ $\times$ activation $\{\text{relu}, \text{tanh}\}$ & 6 \\
+7 & dense & units $\{64, 128, 256\}$ $\times$ activation $\{\text{relu}, \text{tanh}\}$ & 6 \\
+\bottomrule
+\end{tabular}
+\caption{The S1 search space used in all main experiments, one row per skeleton
+node. ``Choices'' is the number of admissible values of the searched parameters
+at that occurrence; the 12 independent choice dimensions are 3 per convolution,
+1 per pooling and 2 per dense node. The product over occurrences is 20,736
+topologies.}
+\label{tab:s1-space}
+\end{table*}
+
+A secondary S2 space is specified for generality: up to four
+convolution--pooling stages, each with an enable coordinate (at least two stages
+active when decoding), where an active stage chooses filters $\{32, 64, 128\}$,
+kernel $\{3, 5\}$, activation $\{\text{relu}, \text{tanh}\}$ and pooling
+$\{\text{max}, \text{avg}\}$, followed by two dense layers with units
+$\{128, 256, 512\}$ and activation $\{\text{relu}, \text{tanh}\}$. S2 is not
+part of the \texttt{core} or \texttt{full} presets: the current harness does not
+implement S2, because \texttt{EncodingSchema} and \texttt{DynamicNet} would
+first need enable coordinates, active-stage decoding, the at-least-two-active
+constraint and corresponding tests. The variable-depth experiment (E5) is
+therefore deferred, and no S2 result is reported here.
+
+\subsection{Datasets, splits and preprocessing}
+
+Five image-classification datasets span two input modalities: MNIST and
+Fashion-MNIST ($1\times28\times28$, 10 classes each), CIFAR-10 and SVHN
+($3\times32\times32$, 10 classes) and CIFAR-100 ($3\times32\times32$, 100
+classes). Raw data is downloaded once by torchvision into a git-ignored
+directory.
+
+Every run uses one fixed stratified split, drawn with seed 0 from the official
+training set: 2,000 validation examples are selected first, stratified by class
+label, and 10,000 training examples are then drawn from the remaining pool,
+also stratified. The cached indices are reused by every method, seed and
+dataset run. The \emph{search} stage trains candidates on the 10,000 training
+examples and scores them on the 2,000 validation examples. The \emph{final}
+stage trains on the full official training set---which already contains the
+2,000 validation examples, since they are drawn from it---and the official test
+split is evaluated only once per final model, after every selection is frozen.
+Normalization is per-channel mean/std over $N,H,W$, computed on training data
+only (the 10,000-example search subset for the search stage, the full official
+training set for the final stage) and applied to all splits of that stage.
+Augmentation---padding by four pixels, a random $32\times32$ crop and a
+horizontal flip---is applied only to the $32\times32$ RGB datasets (CIFAR-10,
+CIFAR-100, SVHN); MNIST and Fashion-MNIST use none. The harness identifiers are
+\texttt{mnist}, \texttt{\detokenize{fashion_mnist}}, \texttt{cifar10},
+\texttt{cifar100} and \texttt{svhn}.
+
+\subsection{Candidate training, final retraining and selection}
+
+During search, each candidate is trained with Adam (learning rate $10^{-3}$,
+default betas) on a cross-entropy loss, with batch size 128 for 10 epochs, and
+is scored by validation accuracy on the 2,000-example validation split; the
+test split is never evaluated during search. Training noise is controlled by a
+deterministic per-evaluation seed,
+$\text{derive\_seed}(s, i) = \texttt{SeedSequence}([s, i]).\text{generate\_state}(1, \texttt{uint32})[0]$
+for run seed $s$ and evaluation index $i$: the recording backend assigns it
+before each training call and restores the optimizer's random-number state
+afterwards, so every method sees the same training-noise schedule for a given
+(dataset, seed, evaluation index).
+
+Selected topologies are then retrained from scratch on the final stage with the
+same optimizer, batch size and augmentation: 30 epochs on MNIST and
+Fashion-MNIST, 50 epochs on CIFAR-10, CIFAR-100 and SVHN, and each retrained
+model is evaluated once on the official test split. The \texttt{core} preset
+retrains every selected winner once ($k = 0$) plus a pre-specified 60-run
+reliability subset at three seeds each: all complete core runs are sorted by
+(dataset, method, seed), permuted with \texttt{RandomState(0)}, and the first 60
+are kept, with the $k=0$ retrain counting as the first of the three seeds (180
+reliability retrains in total, 120 beyond the single retrains). The
+\texttt{full} preset retrains every winner with all three seeds
+($k = 0, 1, 2$). Retraining seeds are derived from the search seed as
+$\text{derive\_seed}(\text{search seed}, k)$, and the hand-designed baseline is
+retrained with seeds 0, 1 and 2 per dataset.
+
+All selection happens before any test evaluation: for each (method, dataset,
+seed) the topology with the highest validation reward at B is chosen, ties
+going to the earliest evaluation index. Test evaluations are batched only
+after all topologies and retraining recipes are frozen, and the test set is
+never used for selection or fallback decisions. Results are always reported per
+dataset; raw accuracies are never averaged across datasets.
+
+\subsection{Optimizer configurations and budget accounting}
+
+All nine swarm optimizers run with population $N = 10$ and the frozen
+algorithm-specific settings of Table~\ref{tab:optimizer-config}; no
+hyperparameter is tuned on the benchmark datasets. The generation horizon is
+$\lceil B / (\text{evaluations per generation}) \rceil$, with $2N$ evaluations
+per ABC cycle and $N$ per generation for the other swarm methods. The driver
+counts every training call, clips the final generation's batch to the remaining
+budget, and asserts after every run that the recorded calls, the evaluation
+counter and the number of logged evaluations all equal the budget. Every method
+therefore receives exactly 100 candidate trainings at $B = 100$: 10 generations
+for the single-$N$ swarm methods, 5 ABC cycles, 100 draws for random search and
+100 evaluations for regularized evolution, so all comparisons are at equal cost
+by construction. The \texttt{core} preset runs the nine swarms and random
+search on all five datasets with seeds 0--9 at $B = 100$ and $N = 10$; the
+\texttt{full} preset adds regularized evolution.
+
+\subsection{Baselines}
+
+Three references frame the comparisons. Uniform random search samples a
+position uniformly from $[0,1]^{12}$ and decodes it, spending one training call
+per draw under the identical space, split, seed schedule and training protocol;
+it is the reference for RQ1 and for the normalized improvement. Regularized
+evolution (population 10, tournament size 5, one-coordinate mutation, age-based
+replacement) appears in the \texttt{full} preset. The hand-designed CNN---conv
+32 (kernel 3, relu), max pooling, conv 64 (kernel 3, relu), max pooling,
+flatten, and two dense 128-relu layers---is retrained with the final protocol
+and serves as the human baseline and as the reference for the 95\% anytime
+threshold.
+
+\subsection{Experiment matrix}
+
+Table~\ref{tab:experiments} summarizes the seven experiments. E1 is the main
+benchmark: 10 methods in \texttt{core} (nine swarms plus random search) and 11
+in \texttt{full} (adding regularized evolution), over 5 datasets, 10 seeds and
+$B = 100$, i.e., 50,000 candidate trainings in \texttt{core} and 55,000 in
+\texttt{full}. E2 reuses the E1 logs for search-dynamics metrics and adds
+landscape probes per dataset: 300 uniform-random architectures plus 100 base
+architectures with all 16 one-coordinate neighbours, i.e., 1,900 trainings per
+dataset and 9,500 over the five datasets. E3 extends the full preset to
+CIFAR-10 and Fashion-MNIST with 10 methods and 5 seeds over
+$B \in \{50, 100, 200\}$ and $N \in \{5, 10, 20\}$; the $B=100$, $N=10$ cell is
+shared, giving five pre-specified cells per method, dataset and seed. E4
+performs final retraining and test evaluation for all E1 winners and for the
+hand-designed CNN. E5 is the variable-depth S2 experiment on CIFAR-10 and
+Fashion-MNIST (nine swarms plus random search, 5 seeds, $B = 100$), deferred
+because S2 is not implemented. E6 microbenchmarks optimizer-only overhead for
+each method at $B = 100$ against a dummy zero-cost evaluator with three repeats.
+E7 is the platform-positioning table (Table~\ref{tab:positioning}) and runs no
+experiments.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}l p{2.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+ID & Purpose & Factors & Size \\
+\midrule
+E1 & Main benchmark & Nine swarms + random search (10 methods; 11 in \texttt{full} with evolution) $\times$ 5 datasets $\times$ 10 seeds $\times$ $B = 100$, S1 & 50,000 candidate trainings (\texttt{core}); 55,000 (\texttt{full}) \\
+E2 & Search dynamics and landscape analysis & Reuse E1 logs; per dataset 300 uniform-random architectures + 100 base architectures $\times$ 16 one-coordinate neighbours & 1,900 trainings per dataset (9,500 total) \\
+E3 & Budget and population scaling & CIFAR-10 and Fashion-MNIST; 10 methods; 5 seeds; $B \in \{50, 100, 200\}$, $N \in \{5, 10, 20\}$ & 5 pre-specified cells per (method, dataset, seed) \\
+E4 & Final test and human baseline & Final retraining of all E1 winners + hand-designed CNN & 1 seed per winner + 60-run reliability subset at 3 seeds (\texttt{core}); 3 seeds per winner (\texttt{full}) \\
+E5 & Variable-depth generality & S2 on CIFAR-10 and Fashion-MNIST; nine swarms + random search; 5 seeds; $B = 100$ & Deferred: S2 is not implemented \\
+E6 & Operator-overhead microbenchmark & Each optimizer at $B = 100$ with a dummy zero-cost evaluator; 3 repeats & Cheap (no training) \\
+E7 & Platform positioning & Capability table vs EvoXBench, PlatEMO, NASLib, NAS-Bench-Suite, NNI, BenchENAS, OpenNAS, psoCNN & Table only; no experiments \\
+\bottomrule
+\end{tabularx}
+\caption{The experiment matrix. Sizes are planned counts fixed before the run;
+E5 is deferred because the current harness does not implement S2.}
+\label{tab:experiments}
+\end{table*}
+
+\subsection{Metrics and statistical analysis}
+
+\paragraph{Quality.} For each run we record the best-so-far validation
+accuracy, the final best validation accuracy at B (the last value of the
+best-so-far curve), the normalized improvement over the paired random-search
+run, $I = (a_m - a_{\text{random}})/(1 - a_{\text{random}})$ with accuracies as
+fractions $a = \text{reward}/100$ (and $I = 0$ when $a_{\text{random}} \ge 1$),
+the AUC of the best-so-far curve (its sum divided by B), the number of
+evaluations needed to reach 95\% of the hand-designed validation accuracy
+(right-censored at B, with the reach fraction reported), and the final
+retrained test accuracy.
+
+\paragraph{Search behaviour.} From the E1 logs we compute the unique fraction
+of evaluated topologies, the mean pairwise Hamming distance, the normalized
+per-dimension entropy (mean over dimensions of $H/\log_2|\text{values}|$) and
+the best-so-far update count.
+
+\paragraph{Landscape.} From the E2 probes we compute random-fitness statistics,
+1-step neighbour correlations (Pearson and Spearman), roughness (mean absolute
+fitness difference over the 16 single-coordinate neighbours) and the neutrality
+fraction (share of neighbours with $|\Delta| \le 10^{-12}$).
+
+\paragraph{Statistics.} All tests are per dataset with n = 10 seeds, and every
+seed is reported. We use the Friedman omnibus test across methods per dataset
+(with a rank-based aligned-rank summary across datasets), pairwise two-sided
+Wilcoxon signed-rank tests with Holm correction and Cliff's delta as the effect
+size, one-sided Wilcoxon tests against random search with win rates, and
+Spearman correlations with permutation p-values for the mechanism analyses,
+which are explicitly exploratory. The primary outcome is best validation
+accuracy at B; final test accuracy is secondary. Means are accompanied by
+percentile bootstrap 95\% confidence intervals, and raw accuracies are never
+averaged across datasets.
+
+\subsection{Compute estimate and pre-specified fallback}
+
+A phase-0 pilot calibration (MNIST, PSO and random search, 3 seeds, $B = 20$)
+measures seconds per candidate before any large run, and the following
+planning estimates are replaced by its outcome. At roughly 2--4 seconds per
+10-epoch candidate on the 10,000/2,000 search split with a single RTX 3060, the
+E1 campaign is estimated at 30--70 GPU-hours, E2 at 3--8 GPU-hours, E4
+\texttt{core} at 8--25 GPU-hours (several times more if every winner is
+retrained with three seeds), and the E3/E4-\texttt{full} extensions at 20--50
+GPU-hours; E6 is cheap. If calibration shows that the \texttt{core} preset
+exceeds the available budget, the fallback order is fixed in advance: (1)
+shrink the E4 reliability subset from 60 to 30 winners; (2) reduce E2 from
+300 + 100 to 200 + 50 architectures; (3) report final test accuracy for a
+validation-selected subset---per dataset the top-3 swarm methods, random
+search and the hand-designed baseline, selected on validation before any test
+evaluation; (4) only if necessary, reduce E1 from 10 to 7 seeds for all methods
+equally. The budget B is never reduced below 50, candidate training never
+returns to 2 epochs, and no subset is ever chosen after seeing test scores.
+
+\subsection{Reproducibility}
+
+Every run uses an integer seed from 0 to 9, and all ten seeds are run and
+reported. Each run writes one raw JSONL record per candidate evaluation
+(evaluation index, topology, reward, training seconds, evaluation seconds and
+derived seed) plus an atomically written summary (configuration fingerprint,
+budget, population, preset, rewards, best topology and wall-clock time) under
+\texttt{raw/\{preset\}/\{dataset\}/\{space\}/\{method\}/seed\{seed\}}. Resume is
+the default: a run is skipped only when its summary is marked complete and
+matches the requested spec on dataset, space, method, seed, budget, population,
+preset, search epochs and settings fingerprint; \texttt{--no-resume} reruns
+everything, and an interrupted rerun deletes the stale summary before writing
+new records. The smoke check and the unit-test suite verify the harness before
+a campaign, and only aggregated tables and protocol documents are versioned,
+never raw data or result artifacts.
 
 \section{Results}\label{sec:results}
 \PH{Results: per-dataset tables, dynamics, landscape correlates and cost to be completed after the final experimental run}
 
 \section{Discussion}\label{sec:discussion}
 \PH{Discussion: practical guidance, threats to validity and limitations to be completed once the results are final}
+
+\subsection{Threats to validity}\label{sec:threats}
+
+\begin{itemize}
+    \item \textbf{Proxy search split.} Candidates are trained on 10,000 examples
+          and selected on 2,000 validation examples, whereas final models are
+          retrained on the full official training set; rankings at the search
+          scale may therefore not transfer exactly to full-data training.
+    \item \textbf{Fixed candidate budget.} Every candidate is trained for 10
+          epochs, and a longer schedule could favour different architectures
+          (for instance ones that need more epochs to converge). The budget is
+          identical for all methods, so it can only bias the comparison through
+          architecture-dependent interactions with training length.
+    \item \textbf{Compute and seeds.} Experiments run on a single GPU with
+          n = 10 seeds; small effects may be underpowered, which is why effect
+          sizes and confidence intervals are reported alongside significance
+          rather than p-values alone.
+    \item \textbf{Single test use.} The official test split is evaluated once
+          per final model, after all selections are frozen, and never for
+          selection or fallback; this protects against test-set overfitting but
+          means test results cannot diagnose the selection procedure itself.
+    \item \textbf{Fixed S1 space.} S1 fixes a seven-node depth and offers
+          conventional activation and channel choices, so the conclusions are
+          about optimizers over this space, not about the best possible
+          architecture family.
+    \item \textbf{Simplified optimizer dynamics.} Some canonical algorithms are
+          implemented with deliberate simplifications---for example, FA
+          evaluates one firefly per call rather than $N^2$ pairs, and ACO's
+          heuristic is uniform---documented in Section~\ref{sec:optimizers}; a
+          different fidelity choice could change the relative rankings.
+    \item \textbf{No surrogate benchmark.} Every evaluation is a real training,
+          which keeps the study honest but limits the number of seeds,
+          datasets and budget settings relative to surrogate benchmarks.
+    \item \textbf{Exploratory mechanism analyses.} The dynamics and landscape
+          correlations are exploratory and correlational: they can suggest
+          mechanisms but do not establish causal explanations of the rankings.
+    \item \textbf{Selection and publication bias.} The protocol is
+          pre-specified, all methods and all seeds are reported without
+          cherry-picking, and the primary outcome was fixed before the run; the
+          residual risk is that many secondary analyses raise the chance of
+          spurious findings, which Holm correction and the exploratory label
+          mitigate.
+\end{itemize}
 
 \section{Conclusion}\label{sec:conclusion}
 \PH{Conclusion: summarize the contributions stated in Section~\ref{sec:intro} once the results are final}
