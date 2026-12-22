@@ -771,10 +771,323 @@ a campaign, and only aggregated tables and protocol documents are versioned,
 never raw data or result artifacts.
 
 \section{Results}\label{sec:results}
-\PH{Results: per-dataset tables, dynamics, landscape correlates and cost to be completed after the final experimental run}
+
+This section reports the experiments summarized in Table~\ref{tab:experiments}.
+Every table and figure below is a scaffold: each cell is an explicit placeholder
+that will be filled only from harness-generated outputs after the final run, and
+no number in this section is entered by hand. Section~\ref{sec:res-quality}
+covers search quality at the budget, Section~\ref{sec:res-behavior} search
+behaviour, Section~\ref{sec:res-landscape} fitness-landscape properties,
+Section~\ref{sec:res-cost} computational cost, Section~\ref{sec:res-test}
+held-out test accuracy, and Section~\ref{sec:res-extensions} the extensions.
+
+\subsection{Search quality at the budget}\label{sec:res-quality}
+
+Table~\ref{tab:validation-main} reports the primary outcome---best validation
+accuracy at $B=100$---per method and dataset for the \texttt{core} preset.
+Figure~\ref{fig:curves} shows the best-so-far curves behind those values, and
+Table~\ref{tab:stats-validation} collects the nonparametric comparisons
+pre-specified in Section~\ref{sec:protocol}.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+Method & MNIST & Fashion-MNIST & CIFAR-10 & CIFAR-100 & SVHN \\
+\midrule
+ACO & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+PSO & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+ABC & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+GWO & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+WOA & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+CS & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+FA & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+BA & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+MFO & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+Random & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} & \PH{mean$\pm$std} \\
+\bottomrule
+\end{tabular}
+\caption{Best validation accuracy at the budget ($B=100$, percent),
+mean$\pm$std over seeds 0--9, for the ten \texttt{core} methods (nine swarm
+optimizers plus random search) on the five datasets. Rows are methods and
+columns are datasets. All runs use the S1 space, population $N=10$ and the
+2,000-example validation split; the official test split is never used for
+selection.}
+\label{tab:validation-main}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.92\columnwidth}{\centering
+\PH{Figure: best-so-far validation accuracy curves, one panel per dataset, one
+line per method (mean over seeds 0--9, seed range shaded); generated from the
+E1 core JSONL logs by the analysis script.}}}
+\caption{Best-so-far validation accuracy over the 100-evaluation budget for each
+method and dataset (\texttt{core} preset, seeds 0--9).}
+\label{fig:curves}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l cc cc c@{}}
+\toprule
+ & \multicolumn{2}{c}{Friedman omnibus} & \multicolumn{2}{c}{Pairwise Wilcoxon (Holm)} & One-sided vs random \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}
+Dataset & $Q$ & $p$ & Sig.\ pairs & Max $|\delta|$ & Best swarm win rate \\
+\midrule
+MNIST & \PH{$Q$} & \PH{$p$} & \PH{count of 45} & \PH{max $|\delta|$} & \PH{win rate} \\
+Fashion-MNIST & \PH{$Q$} & \PH{$p$} & \PH{count of 45} & \PH{max $|\delta|$} & \PH{win rate} \\
+CIFAR-10 & \PH{$Q$} & \PH{$p$} & \PH{count of 45} & \PH{max $|\delta|$} & \PH{win rate} \\
+CIFAR-100 & \PH{$Q$} & \PH{$p$} & \PH{count of 45} & \PH{max $|\delta|$} & \PH{win rate} \\
+SVHN & \PH{$Q$} & \PH{$p$} & \PH{count of 45} & \PH{max $|\delta|$} & \PH{win rate} \\
+\bottomrule
+\end{tabular}
+\caption{Nonparametric comparisons of the ten \texttt{core} methods per dataset
+($n=10$ seeds; best validation accuracy at $B=100$). Columns report the
+Friedman omnibus statistic and p-value, the number of method pairs significant
+after Holm correction over the 45 pairwise two-sided Wilcoxon signed-rank
+tests, the largest Cliff's delta among those pairs, and the win rate of the best
+swarm method against random search from the one-sided Wilcoxon test. All values
+are computed by \texttt{stats.py} from the E1 core summaries and are
+placeholders.}
+\label{tab:stats-validation}
+\end{table*}
+
+\subsection{Search behaviour}\label{sec:res-behavior}
+
+Table~\ref{tab:behavior} summarizes how each optimizer moves through the
+space---unique fraction of evaluated topologies, mean pairwise Hamming distance,
+normalized per-dimension entropy and the number of best-so-far updates---computed
+from the E1 JSONL logs with \texttt{metrics.py}. Figure~\ref{fig:behavior-corr}
+relates these quantities to performance.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l cccc@{}}
+\toprule
+Method & Unique fraction & Mean pairwise Hamming & Norm.\ per-dim.\ entropy & Best-so-far updates \\
+\midrule
+ACO & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+PSO & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+ABC & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+GWO & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+WOA & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+CS & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+FA & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+BA & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+MFO & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+Random & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} & \PH{mean over seeds} \\
+\bottomrule
+\end{tabular}
+\caption{Search-dynamics metrics per method from the E1 \texttt{core} JSONL
+logs (\texttt{metrics.py}): unique fraction of evaluated topologies, mean
+pairwise Hamming distance, normalized per-dimension entropy and best-so-far
+update count. Each cell is the mean over seeds 0--9 for one dataset; the values
+depend on the dataset and the final table will show the five dataset blocks.}
+\label{tab:behavior}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.92\columnwidth}{\centering
+\PH{Figure: Spearman correlations between behaviour metrics (unique fraction,
+Hamming distance, entropy, best-so-far updates) and best validation accuracy
+across methods and datasets, with permutation p-values; exploratory; generated
+by the analysis script from the E1 logs.}}}
+\caption{Exploratory correlation between search behaviour and performance.}
+\label{fig:behavior-corr}
+\end{figure}
+
+\subsection{Fitness landscape}\label{sec:res-landscape}
+
+Table~\ref{tab:landscape} reports the landscape statistics measured by the E2
+probes---300 uniform-random architectures plus 100 base architectures with all
+16 one-coordinate neighbours per dataset, i.e., 1,900 trainings per dataset---and
+Figure~\ref{fig:landscape-corr} relates these properties to the optimizers'
+outcomes.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+Dataset & Random fitness quantiles & Neighbour corr.\ (Pearson) & Neighbour corr.\ (Spearman) & Roughness & Neutrality \\
+\midrule
+MNIST & \PH{q05/q50/q95} & \PH{value} & \PH{value} & \PH{mean abs.\ difference} & \PH{fraction} \\
+Fashion-MNIST & \PH{q05/q50/q95} & \PH{value} & \PH{value} & \PH{mean abs.\ difference} & \PH{fraction} \\
+CIFAR-10 & \PH{q05/q50/q95} & \PH{value} & \PH{value} & \PH{mean abs.\ difference} & \PH{fraction} \\
+CIFAR-100 & \PH{q05/q50/q95} & \PH{value} & \PH{value} & \PH{mean abs.\ difference} & \PH{fraction} \\
+SVHN & \PH{q05/q50/q95} & \PH{value} & \PH{value} & \PH{mean abs.\ difference} & \PH{fraction} \\
+\bottomrule
+\end{tabular}
+\caption{Fitness-landscape statistics from the E2 probes (300 uniform-random
+architectures plus 100 base architectures with all 16 one-coordinate neighbours
+per dataset): random-fitness quantiles, one-step neighbour correlations
+(Pearson and Spearman), roughness (mean absolute fitness difference over
+neighbours) and the neutrality fraction. Computed by \texttt{landscape.py} and
+the analysis script; every cell is a placeholder.}
+\label{tab:landscape}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.92\columnwidth}{\centering
+\PH{Figure: landscape statistics versus optimizer performance, one point per
+dataset and method, with Spearman correlations and permutation p-values;
+exploratory; generated by the analysis script from the E2 probes and E1 logs.}}}
+\caption{Exploratory relation between landscape properties and search outcomes.}
+\label{fig:landscape-corr}
+\end{figure}
+
+\subsection{Computational cost}\label{sec:res-cost}
+
+Table~\ref{tab:cost} reports cost at equal evaluation counts: wall-clock
+seconds per evaluation and total search wall time from the E1 logs and
+summaries, plus the optimizer-only overhead measured by the E6 microbenchmark
+against a dummy zero-cost evaluator (three repeats). Figure~\ref{fig:cost}
+visualizes the split between training time and optimizer overhead.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l ccc@{}}
+\toprule
+Method & Wall-clock per evaluation (s) & Total search time (h) & Optimizer-only overhead (s) \\
+\midrule
+ACO & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+PSO & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+ABC & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+GWO & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+WOA & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+CS & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+FA & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+BA & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+MFO & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+Random & \PH{train+eval seconds} & \PH{wall hours} & \PH{mean of 3 repeats} \\
+\bottomrule
+\end{tabular}
+\caption{Computational cost per method. Per-evaluation wall-clock and total
+search time come from the E1 JSONL logs and summaries; optimizer-only overhead
+comes from the E6 microbenchmark (\texttt{overhead.py}) at $B=100$ with a dummy
+zero-cost evaluator and three repeats. All cells are placeholders.}
+\label{tab:cost}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.92\columnwidth}{\centering
+\PH{Figure: stacked bars of training versus optimizer-only wall-clock per
+method, with total search time annotated; generated from the E1 logs and the E6
+microbenchmark.}}}
+\caption{Wall-clock cost decomposition per method at $B=100$.}
+\label{fig:cost}
+\end{figure}
+
+\subsection{Held-out test accuracy}\label{sec:res-test}
+
+Table~\ref{tab:test-main} reports final held-out test accuracy per dataset and
+method after retraining. Under the \texttt{core} retraining protocol each
+selected winner is retrained once ($k=0$) and the pre-specified 60-run
+reliability subset is retrained at three seeds each, with the official test
+split evaluated once per final model (Section~\ref{sec:protocol});
+\PH{60-run reliability subset: mean$\pm$std test accuracy over the three retraining seeds for each selected run, generated by the analysis script}.
+The comparison to random search and to the hand-designed CNN is reported as
+\PH{test comparison: per-dataset ranking of each method against random search and the hand-designed CNN, with bootstrap confidence intervals, from the E4 test table}.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+Method & MNIST & Fashion-MNIST & CIFAR-10 & CIFAR-100 & SVHN \\
+\midrule
+ACO & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+PSO & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+ABC & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+GWO & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+WOA & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+CS & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+FA & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+BA & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+MFO & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+Random & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} & \PH{mean over retrains} \\
+Hand-designed & \PH{mean over 3 seeds} & \PH{mean over 3 seeds} & \PH{mean over 3 seeds} & \PH{mean over 3 seeds} & \PH{mean over 3 seeds} \\
+\bottomrule
+\end{tabular}
+\caption{Final held-out test accuracy (percent) on the official test split,
+mean over retraining seeds: each selected E1 winner is retrained once
+($k=0$), with the 60-run reliability subset retrained at three seeds each; the
+hand-designed CNN is retrained with seeds 0--2 per dataset. Every cell is a
+placeholder generated by the analysis script.}
+\label{tab:test-main}
+\end{table*}
+
+\subsection{Extensions}\label{sec:res-extensions}
+
+\paragraph{Budget and population scaling (E3).}
+\PH{E3 cells: best validation accuracy at $B = 50$, $100$ and $200$ and at $N = 5$, $10$ and $20$ on CIFAR-10 and Fashion-MNIST, per method and seed, from the scaling runs}
+
+\paragraph{Regularized evolution (full preset).}
+\PH{Evolution row: best validation accuracy of regularized evolution on the five datasets, seeds 0--9, to be added to Table~\ref{tab:validation-main} from the full preset}
+
+\paragraph{Variable-depth space (E5).}
+\PH{E5 deferred: S2 requires extending EncodingSchema and DynamicNet; report only if implemented and run}
 
 \section{Discussion}\label{sec:discussion}
-\PH{Discussion: practical guidance, threats to validity and limitations to be completed once the results are final}
+
+This section interprets the results once they exist. Section~\ref{sec:mechanism}
+relates the measured dynamics and landscape properties to search outcomes,
+Section~\ref{sec:limitations} states what the study cannot establish, and
+Section~\ref{sec:practical} derives guidance for choosing an optimizer; the
+threats to validity are collected in Section~\ref{sec:threats}.
+
+\subsection{Mechanism}\label{sec:mechanism}
+
+The mechanism analysis follows RQ3. For each dataset we correlate the behaviour
+metrics of Table~\ref{tab:behavior} and the landscape statistics of
+Table~\ref{tab:landscape} with the validation accuracies of
+Table~\ref{tab:validation-main} across methods, using Spearman correlations with
+permutation p-values, and label the analysis exploratory as pre-specified. The
+language is deliberately correlational: a metric that tracks performance would
+be \emph{consistent with} a mechanism, not evidence that it causes the ranking,
+and negative or inconsistent associations are as informative as positive ones.
+\PH{Mechanism interpretation: which dynamics or landscape properties track which dataset's ranking, and which do not, to be written only from the analysis-script output after the E1/E2 runs}
+
+\subsection{Limitations}\label{sec:limitations}
+
+Section~\ref{sec:threats} lists the methodological threats to validity; the
+limitations below are about scope. The study covers five image-classification
+datasets, one primary search space (S1), 10-epoch candidate training and ten
+seeds per cell, so effects smaller than the seed noise cannot be resolved and
+the conclusions are about this space rather than about NAS in general. S2 is
+not implemented in the current harness, so the variable-depth extension (E5) is
+not reported. Only one hand-designed CNN serves as the human reference, and no
+reinforcement-learning or gradient-based NAS method is compared. Wall-clock
+costs are hardware-specific. The landscape probes sample 100 base architectures
+per dataset with one probe seed, so the landscape summaries describe that
+sample, not the whole space. Finally, the mechanism analyses are correlational
+by construction (Section~\ref{sec:mechanism}).
+
+\subsection{Practical guidance}\label{sec:practical}
+
+At $B=100$ on S1, the practical question is which optimizer to spend the budget
+on for a given dataset.
+\PH{Practical recommendation: per-dataset ordering of methods by validation accuracy, stability across seeds and cost, with an explicit default when differences are not reliable, to be written from Tables~\ref{tab:validation-main}, \ref{tab:stats-validation} and \ref{tab:cost} after the runs}
 
 \subsection{Threats to validity}\label{sec:threats}
 
@@ -820,15 +1133,37 @@ never raw data or result artifacts.
 \end{itemize}
 
 \section{Conclusion}\label{sec:conclusion}
-\PH{Conclusion: summarize the contributions stated in Section~\ref{sec:intro} once the results are final}
+
+This paper presented QuietZero, an audited open-source framework for
+swarm-based neural architecture search, and a pre-specified, equal-budget,
+multi-dataset protocol that compares nine swarm optimizers, uniform random
+search and a hand-designed CNN under one shared encoding, a faithful model
+builder and exact training-call accounting, while measuring search dynamics,
+fitness-landscape correlates and computational cost alongside accuracy. As
+stated in Section~\ref{sec:intro}, the contribution is empirical and
+methodological rather than algorithmic: no new optimizer is introduced, and the
+aim is controlled evidence, reproducible tooling and practical guidance. The
+scope of that evidence is bounded by the limitations in
+Section~\ref{sec:limitations}.
+\PH{two-to-three-sentence result-dependent conclusion from the final per-dataset tables}
 
 \section*{Data and Code Availability}
-The QuietZero framework and the analysis scripts behind this manuscript are openly available at
-\url{https://github.com/TashinAhmed/QuietZero} under the MIT license.
+The QuietZero framework, the benchmark harness (\texttt{experiments/benchmark/})
+and the analysis scripts behind this manuscript are openly available at
+\url{https://github.com/TashinAhmed/QuietZero} under the MIT license. All new
+results, configurations, seeds, raw logs and analysis scripts are reproducible
+from that repository: every protocol constant is fixed in the configuration
+described in Section~\ref{sec:protocol}, the harness records one JSONL line per
+candidate evaluation together with a summary per run, and the tables in this
+manuscript are generated from those logs by \texttt{report.py} rather than
+entered by hand.
+\PH{Archival DOI or URL (e.g.\ Zenodo) to be added after release}
 
 \section*{AI-Use Disclosure}
-AI-assisted tooling was used during code auditing and manuscript editing, with the author verifying every
-reported finding and all text; \PH{venue-specific disclosure wording to be finalized}.
+AI-assisted tools were used during code auditing, editing and manuscript
+preparation. The author reviewed all generated content, verified every reported
+finding and all text, and accepts responsibility for the final manuscript.
+\PH{confirm disclosure wording against target journal policy}
 
 \input{references_revised.tex}
 

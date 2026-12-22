@@ -156,3 +156,23 @@ def test_manuscript_protocol_matches_config():
         assert f"\\label{{{label}}}" in paper and f"\\ref{{{label}}}" in paper
     assert "\\label{sec:threats}" in paper and "\\ref{sec:threats}" in paper
     assert "not implemented" in paper.lower() or "does not implement" in paper.lower()
+
+
+def test_results_are_placeholders_not_invented_findings():
+    paper = _stripped("paper_revised.tex")
+    for label in ("sec:res-quality", "sec:res-behavior", "sec:res-landscape",
+                  "sec:res-cost", "sec:res-test", "sec:res-extensions",
+                  "tab:validation-main", "tab:stats-validation", "tab:behavior",
+                  "tab:landscape", "tab:cost", "tab:test-main", "tab:experiments",
+                  "fig:curves", "fig:cost", "sec:threats"):
+        assert f"\\label{{{label}}}" in paper, label
+    for label in ("sec:res-quality", "sec:res-behavior", "sec:res-landscape",
+                  "sec:res-cost", "sec:res-test", "sec:res-extensions"):
+        assert f"\\ref{{{label}}}" in paper, label
+    assert paper.count("\\PH{") >= 20
+    assert "\\PH{}" not in paper
+    assert "\\includegraphics" not in paper
+    assert "paper/figures/" not in paper
+    for heading in ("Data and Code Availability", "AI-Use Disclosure"):
+        assert heading in paper
+    assert "E5" in paper and "deferred" in paper.lower()
