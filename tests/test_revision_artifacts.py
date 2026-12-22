@@ -176,3 +176,42 @@ def test_results_are_placeholders_not_invented_findings():
     for heading in ("Data and Code Availability", "AI-Use Disclosure"):
         assert heading in paper
     assert "E5" in paper and "deferred" in paper.lower()
+
+
+def _check_environments(text):
+    stack = []
+    for match in re.finditer(r"\\(begin|end)\{([^}]+)\}", text):
+        kind, env = match.groups()
+        if kind == "begin":
+            stack.append(env)
+        else:
+            assert stack and stack[-1] == env, (env, stack[-5:])
+            stack.pop()
+    assert not stack, stack
+
+def test_latex_cross_references_and_environments():
+    paper = _stripped("paper_revised.tex")
+    refs = _stripped("references_revised.tex")
+    _check_environments(paper)
+    _check_environments(refs)
+    labels = re.findall(r"\\label\{([^}]+)\}", paper)
+    assert len(labels) == len(set(labels)), "duplicate labels"
+    refs_used = set(re.findall(r"\\(?:ref|eqref)\{([^}]+)\}", paper))
+    assert refs_used <= set(labels), f"undefined refs: {sorted(refs_used - set(labels))}"
+    items = _bibitems(refs)
+    cited = _cite_keys(paper)
+    assert cited <= set(items), f"undefined cites: {sorted(cited - set(items))}"
+    assert set(items) <= cited, f"uncited bibitems: {sorted(set(items) - cited)}"
+    assert not re.search(r"\bTODO\b|\bTBD\b|Task \d+", paper)
+    assert paper.count("\\PH{}") == 0 and paper.count("\\PH{") >= 20
+
+def test_revision_docs_exist_and_readme_links_all():
+    readme = (ROOT / "docs/revision/README.md").read_text(encoding="utf-8")
+    for name in ("review-triage.md", "venue-shortlist.md", "new-experiments.md",
+                 "paper_revised.tex", "references_revised.tex",
+                 "docs/superpowers/plans/2026-12-21-framework-benchmark-harness.md"):
+        assert name in readme
+    for name in ("review-triage.md", "venue-shortlist.md", "new-experiments.md", "README.md"):
+        assert (ROOT / "docs/revision" / name).exists()
+    for name in ("paper_revised.tex", "references_revised.tex"):
+        assert (ROOT / name).exists()
