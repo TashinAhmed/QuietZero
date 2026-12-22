@@ -406,7 +406,7 @@ evolution.
 | ID | purpose | factors | size | reviewer mapping |
 | --- | --- | --- | --- | --- |
 | E1 | Main benchmark | 9 swarm + random (+ evolution in `full`) x 5 datasets x 10 seeds x B=100, S1 | 10-11 x 5 x 10 x 100 candidate trainings | R1.2, R1.4, R1.5, R3.4-R3.8 |
-| E2 | Search dynamics and landscape analysis | Reuse E1 logs; per dataset 300 uniform-random architectures + 100 base architectures x 16 one-coordinate neighbours | ~1,900 trainings/dataset | R1.5, R2, R3.6 |
+| E2 | Search dynamics and landscape analysis | Reuse E1 logs; per dataset 300 uniform-random architectures + 100 base architectures x 16 one-coordinate neighbours | 2,000 trainings/dataset (incl. base evaluations) | R1.5, R2, R3.6 |
 | E3 | Budget/population scaling | CIFAR-10 and Fashion-MNIST, 10 methods, 5 seeds, B in {50,100,200}, N in {5,10,20} | subset of E1 extended | R2, R3.4, R3.6 |
 | E4 | Final test and human baseline | Final retraining of all E1 winners and the hand-designed CNN | 1 + reliability seeds per selected run | R1.5, R3.8 |
 | E5 | Variable-depth generality | S2 on CIFAR-10 and Fashion-MNIST, 9 swarm + random, n=5 seeds, B=100 | deferred (needs S2 support) | R3.2, R3.3 |
@@ -426,9 +426,10 @@ evolution.
 Landscape probes are run per dataset with
 `run_landscape_probes(evaluate, schema, n_random=300, n_base=100, seed=0)`
 (section 2 code): 300 uniform-random architectures plus 100 base architectures
-with all 16 one-coordinate neighbours each = 300 + 100 x 16 = 1,900 trainings
-per dataset (9,500 over five datasets). Search-dynamics metrics are computed
-from the E1 JSONL topologies with `metrics.py`.
+with all 16 one-coordinate neighbours each. The probe evaluator trains every
+sampled architecture, so the per-dataset total is 300 + 100 x (1 + 16) = 2,000
+trainings per dataset (10,000 over five datasets). Search-dynamics metrics are
+computed from the E1 JSONL topologies with `metrics.py`.
 
 ### E3 - Budget/population scaling
 
