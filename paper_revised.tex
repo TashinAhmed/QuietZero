@@ -629,9 +629,10 @@ dataset; raw accuracies are never averaged across datasets.
 
 \subsection{Optimizer configurations and budget accounting}
 
-All nine swarm optimizers run with population $N = 10$ and the frozen
+In the main benchmark, all nine swarm optimizers run with population $N = 10$ and the frozen
 algorithm-specific settings of Table~\ref{tab:optimizer-config}; no
-hyperparameter is tuned on the benchmark datasets. The generation horizon is
+hyperparameter is tuned on the benchmark datasets. The scaling experiment of
+Section~\ref{sec:protocol} varies $N$ explicitly (E3). The generation horizon is
 $\lceil B / (\text{evaluations per generation}) \rceil$, with $2N$ evaluations
 per ABC cycle and $N$ per generation for the other swarm methods. The driver
 counts every training call, clips the final generation's batch to the remaining
@@ -666,7 +667,7 @@ $B = 100$, i.e., 50,000 candidate trainings in \texttt{core} and 55,000 in
 \texttt{full}. E2 reuses the E1 logs for search-dynamics metrics and adds
 landscape probes per dataset: 300 uniform-random architectures plus 100 base
 architectures with all 16 one-coordinate neighbours, i.e., 1,900 trainings per
-dataset and 9,500 over the five datasets. E3 extends the full preset to
+dataset and 9,500 over the five datasets. E3 extends the benchmark to
 CIFAR-10 and Fashion-MNIST with 10 methods and 5 seeds over
 $B \in \{50, 100, 200\}$ and $N \in \{5, 10, 20\}$; the $B=100$, $N=10$ cell is
 shared, giving five pre-specified cells per method, dataset and seed. E4
