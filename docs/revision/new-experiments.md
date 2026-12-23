@@ -586,12 +586,23 @@ secondary and reported per dataset.
 run. It measures seconds per candidate and seed variance, and replaces the
 planning estimates below.
 
-**Timing estimates** (from spec §5.11, to be replaced by phase 0; ~2-4 s per
-10-epoch candidate on the 10k/2k search split, single RTX 3060): E1
-55,000-60,000 candidate trainings -> ~30-70 GPU-hours; E2 ~5,000-10,000
-trainings -> ~3-8 GPU-hours; E4 `core` ~8-25 GPU-hours (three-seed retraining of
-every winner can be several times this); E3/E5/E4-full extensions ~20-50
-GPU-hours; E6 is cheap.
+**Measured phase-0 calibration** (executed 2026-12-23, single RTX 3060 12 GB,
+CUDA 13, torch 2.14.1+cu130): the 120 pilot candidate trainings (10 epochs each
+on the 10,000/2,000 MNIST search split) completed in 4.9 minutes wall time
+(~2.4 s per candidate training); the final-retrain timing probe (30 epochs on
+the full 60,000-image training set, one official-test evaluation of the best
+pilot winner) took 43.2 s and scored 99.1 percent test accuracy; E6 optimizer
+overhead measured 0.7-5.3 ms per evaluation across all eleven methods (100
+calls each, 3 repeats; `experiments/results_v2/overhead/e6_overhead.json`).
+Pilot outcomes (n=3 seeds per method): PSO 98.80 +/- 0.00 validation-best,
+random search 98.85 +/- 0.15 (raw JSONL records under
+`experiments/results_v2/raw/pilot/`; behaviour metrics and convergence figure
+under `experiments/results_v2/report/`).
+
+**Planning projections** (measured x scale factor, replacing the spec 5.11
+estimates): E1 55,000 candidate trainings (`full`) -> ~37 GPU-hours; E2
+10,000 trainings -> ~6.7 GPU-hours; E4 `core` 230 retrains (50 winners + the
+60-run reliability subset at three seeds) -> under 3 GPU-hours; E6 negligible.
 
 **Pre-specified fallback order** if calibration shows the `core` preset exceeds
 the available budget (all decisions are made before looking at test results,

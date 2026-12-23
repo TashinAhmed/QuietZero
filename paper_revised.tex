@@ -740,13 +740,20 @@ averaged across datasets.
 \subsection{Compute estimate and pre-specified fallback}
 
 A phase-0 pilot calibration (MNIST, PSO and random search, 3 seeds, $B = 20$)
-measures seconds per candidate before any large run, and the following
-planning estimates are replaced by its outcome. At roughly 2--4 seconds per
-10-epoch candidate on the 10,000/2,000 search split with a single RTX 3060, the
-E1 campaign is estimated at 30--70 GPU-hours, E2 at 3--8 GPU-hours, E4
-\texttt{core} at 8--25 GPU-hours (several times more if every winner is
-retrained with three seeds), and the E3/E4-\texttt{full} extensions at 20--50
-GPU-hours; E6 is cheap. If calibration shows that the \texttt{core} preset
+was executed on a single RTX 3060 (12\,GB, CUDA 13) and replaces the planning
+estimates below with measured values: the 120 pilot candidate trainings
+(10 epochs each on the 10,000/2,000 search split) completed in 4.9 minutes of
+wall time, i.e.\ approximately 2.4 seconds per candidate training; one
+final-retrain probe (30 epochs on the full 60,000-image training set, one test
+evaluation) took 43 seconds; and the optimizer-only overhead microbenchmark
+(E6) measured $0.7$--$5.3$\,ms per evaluation across all eleven methods, which
+is negligible against training time. Scaling these measurements, the E1
+campaign is projected at roughly 37 GPU-hours (55,000 candidate trainings in
+\texttt{full}), E2 at about 6.7 GPU-hours (10,000 probe trainings), and E4
+\texttt{core} at under 3 GPU-hours for 230 retrains (50 winners plus the
+60-run reliability subset at three seeds), with the E3/E4-\texttt{full}
+extensions scaling accordingly. If calibration shows that the \texttt{core}
+preset
 exceeds the available budget, the fallback order is fixed in advance: (1)
 shrink the E4 reliability subset from 60 to 30 winners; (2) reduce E2 from
 300 + 100 to 200 + 50 architectures; (3) report final test accuracy for a
