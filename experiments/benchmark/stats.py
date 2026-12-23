@@ -187,8 +187,11 @@ def spearman_permutation(
     if x_arr.size != y_arr.size:
         raise ValueError("x and y must have equal length")
 
-    # Guard zero variance BEFORE calling scipy to avoid ConstantInputWarning.
-    if np.std(x_arr) == 0.0 or np.std(y_arr) == 0.0:
+    # Guard non-finite/zero-variance inputs BEFORE calling scipy to avoid
+    # ConstantInputWarning and NaN-poisoned statistics.
+    if not (
+        np.all(np.isfinite(x_arr)) and np.all(np.isfinite(y_arr))
+    ) or np.std(x_arr) == 0.0 or np.std(y_arr) == 0.0:
         return {"statistic": 0.0, "pvalue": 1.0, "n_perm": int(n_perm), "n": int(x_arr.size)}
     rho = float(scipy_stats.spearmanr(x_arr, y_arr)[0])
     if not np.isfinite(rho):

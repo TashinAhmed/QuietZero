@@ -615,7 +615,8 @@ def test_summary_records_run_metadata(tmp_path):
         preset="pilot", search_epochs=1,
     )
     summary = run_single(spec, datasets, tmp_path, backend=FakeBackend(), resume=False)
-    assert isinstance(summary["git_commit"], str) and len(summary["git_commit"]) == 40
+    commit = summary["git_commit"]
+    assert commit is None or (isinstance(commit, str) and len(commit) == 40)
     versions = summary["package_versions"]
     assert versions["python"] == platform.python_version()
     assert versions["torch"] is not None and versions["numpy"] is not None

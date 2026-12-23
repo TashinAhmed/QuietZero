@@ -624,7 +624,8 @@ choose a subset after seeing test scores.
 `method`, `seed`, `budget`, `population`, `preset`, `search_epochs`,
 `best_reward`, `validation_best`, `n_evaluations`, `complete`,
 `wall_seconds`, `records_path`, `optimizer_class`, `settings_fingerprint`,
-`rewards`, `best_topology`.
+`git_commit`, `package_versions` (python/torch/torchvision/numpy/scipy/
+matplotlib), `device`, `rewards`, `best_topology`.
 
 **Resume.** With resume enabled (default), a run is skipped only when its
 summary has `"complete": true` and matches the requested spec on dataset,
@@ -632,10 +633,9 @@ space, method, seed, budget, population, preset, search epochs and
 `settings_fingerprint`. `--no-resume` re-runs everything; an interrupted rerun
 deletes the stale summary before writing new records.
 
-**Metadata.** `settings_fingerprint` is recorded in every summary. The current
-runner does not record git commit, package versions or device in the summary
-(see `## Deviations`); record them alongside the results directory (for
-example in a `RUN_METADATA.md`) before launching.
+**Metadata.** `settings_fingerprint`, `git_commit`, `package_versions` and
+`device` are recorded in every summary, so each result file carries its own
+provenance; no separate `RUN_METADATA.md` is required.
 
 **Determinism and hygiene.** All scripts are deterministic given the seeds and
 device. Verify the harness before a campaign with

@@ -105,6 +105,9 @@ def test_constant_evaluator_fully_neutral():
         lambda choices: 1.0, _schema(), n_random=10, n_base=5, seed=0
     )
     assert result["neutrality_fraction"] == 1.0
+    # Every base ties with all neighbours: the >= plateau semantics make each
+    # base a local optimum (a strict > implementation would report 0.0).
+    assert result["local_optima_fraction"] == 1.0
     assert result["roughness"] == 0.0
     assert result["neighbor_correlation_pearson"] == 0.0
     assert result["neighbor_correlation_spearman"] == 0.0

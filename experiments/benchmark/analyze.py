@@ -115,16 +115,22 @@ def placeholder_report(
 ) -> dict:
     """Enumerate manuscript placeholders and completed runs.
 
-    Returns the non-empty ``\\PH{...}`` contents (brace-nesting is not used in
-    the placeholders) and the list of completed ``*.summary.json`` files under
-    ``results_dir``. The manuscript-update pass replaces a placeholder only
-    when the artifact that fills it exists in the generated outputs.
+    Returns the non-empty ``\\PH{...}`` contents and the list of completed
+    ``*.summary.json`` files under ``results_dir``. One level of brace
+    nesting is supported (placeholders may contain ``\\ref{...}``); empty
+    placeholders are excluded. The manuscript-update pass replaces a
+    placeholder only when the artifact that fills it exists in the generated
+    outputs.
     """
     text = Path(paper_path).read_text(encoding="utf-8")
     stripped = "\n".join(
         re.sub(r"(?<!\\)%.*$", "", line) for line in text.splitlines()
     )
-    placeholders = re.findall(r"\\PH\{([^{}]*)\}", stripped)
+    placeholders = [
+        content
+        for content in re.findall(r"\\PH\{((?:[^{}]|\{[^{}]*\})*)\}", stripped)
+        if content.strip()
+    ]
     results_root = Path(results_dir)
     complete_runs: list[str] = []
     if results_root.exists():

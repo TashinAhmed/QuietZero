@@ -90,7 +90,9 @@ def test_placeholder_report_counts_and_complete_runs(tmp_path):
     paper.write_text(
         "% \\PH{comment placeholder ignored}\n"
         "Abstract: \\PH{headline finding} and \\PH{headline finding}.\n"
-        "Table cell: \\PH{mean$\\pm$std validation accuracy}\n",
+        "Table cell: \\PH{mean$\\pm$std validation accuracy}\n"
+        "Nested: \\PH{landscape table; see Section~\\ref{sec:res-landscape}}\n"
+        "Empty: \\PH{}\n",
         encoding="utf-8",
     )
     results = tmp_path / "results"
@@ -103,9 +105,11 @@ def test_placeholder_report_counts_and_complete_runs(tmp_path):
         json.dumps({"complete": False}), encoding="utf-8"
     )
     report = placeholder_report(paper, results)
-    # The comment placeholder is stripped; duplicates collapse in unique list.
-    assert report["n_placeholders"] == 3
-    assert len(report["unique_placeholders"]) == 2
+    # The comment placeholder is stripped; duplicates collapse in unique list;
+    # one brace-nesting level is supported; empty placeholders are excluded.
+    assert report["n_placeholders"] == 4
+    assert len(report["unique_placeholders"]) == 3
     assert "headline finding" in report["unique_placeholders"]
+    assert any("Section~\\ref{sec:res-landscape}" in p for p in report["unique_placeholders"])
     assert report["n_complete_runs"] == 1
     assert report["complete_runs"] == [str(run_dir / "seed0.summary.json")]

@@ -234,6 +234,8 @@ independent search runs rather than pooled retraining seeds.
 ### Post-run analysis (manuscript update pass)
 
 ```python
+from pathlib import Path
+
 from deepswarm.encoding import EncodingSchema
 from experiments.benchmark.analyze import (
     export_curves, per_run_behavior, placeholder_report,

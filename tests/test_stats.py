@@ -195,3 +195,7 @@ def test_spearman_permutation_guards():
     # Zero-variance input -> undefined correlation, reported as (0.0, 1.0).
     result = spearman_permutation([1.0, 1.0, 1.0], [1.0, 2.0, 3.0], seed=0)
     assert result["statistic"] == 0.0 and result["pvalue"] == 1.0
+    # Non-finite input -> guarded the same way (no NaN-poisoned statistics,
+    # no warnings).
+    result = spearman_permutation([1.0, float("inf"), 3.0], [1.0, 2.0, 3.0], seed=0)
+    assert result["statistic"] == 0.0 and result["pvalue"] == 1.0
