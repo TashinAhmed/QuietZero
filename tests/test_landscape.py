@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from deepswarm.encoding import EncodingSchema
 from experiments.benchmark.config import S1_SEARCH_SPACE
@@ -131,6 +132,7 @@ def test_result_keys_and_types():
         "neighbor_correlation_spearman",
         "roughness",
         "neutrality_fraction",
+        "local_optima_fraction",
         "fitness_distance_correlation",
         "neighbor_pairs",
     }
@@ -185,6 +187,41 @@ def test_empty_probe_guards():
     assert result["neighbor_pairs"] == 0
     assert result["roughness"] == 0.0
     assert result["neutrality_fraction"] == 0.0
+    assert result["local_optima_fraction"] == 0.0
     assert result["neighbor_correlation_pearson"] == 0.0
     assert result["neighbor_correlation_spearman"] == 0.0
     assert result["fitness_distance_correlation"] == 0.0
+
+
+def test_local_optima_fraction_counts_unbeaten_bases():
+    """A base with no strictly better neighbour is a local optimum."""
+    from experiments.benchmark.landscape import (
+        neighbor_choices,
+        run_landscape_probes,
+        uniform_choice_tuple,
+    )
+
+    calls: dict[tuple[int, ...], float] = {}
+
+    def evaluate(choices):
+        key = tuple(choices)
+        if key not in calls:
+            calls[key] = float(len(calls) % 17)  # deterministic pseudo-fitness
+        return calls[key]
+
+    result = run_landscape_probes(evaluate, _schema(), n_random=5, n_base=8, seed=1)
+    assert result["neighbor_pairs"] == 8 * 16
+    # Replay the exact probe sequence and recompute the fraction by hand.
+    rng = np.random.RandomState(1)
+    schema = _schema()
+    for _ in range(5):
+        uniform_choice_tuple(schema, rng)  # random probes (values cached anyway)
+    optima = 0
+    for _ in range(8):
+        base = uniform_choice_tuple(schema, rng)
+        base_value = evaluate(base)
+        best_neighbor = max(evaluate(n) for n in neighbor_choices(base, schema))
+        if base_value >= best_neighbor:
+            optima += 1
+    assert result["local_optima_fraction"] == pytest.approx(optima / 8)
+    assert 0.0 <= result["local_optima_fraction"] <= 1.0

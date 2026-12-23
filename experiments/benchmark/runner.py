@@ -76,6 +76,47 @@ def _seed_everything(seed: int) -> None:
     _seed_torch(int(seed))
 
 
+def _git_commit() -> Optional[str]:
+    """Current HEAD commit of the repository, or None when unavailable."""
+    try:
+        import subprocess
+
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        commit = result.stdout.strip()
+        return commit or None
+    except Exception:
+        return None
+
+
+def _package_versions() -> dict:
+    """Python and key package versions for run provenance."""
+    import platform
+    from importlib.metadata import PackageNotFoundError, version
+
+    versions = {"python": platform.python_version()}
+    for package in ("torch", "torchvision", "numpy", "scipy", "matplotlib"):
+        try:
+            versions[package] = version(package)
+        except PackageNotFoundError:
+            versions[package] = None
+    return versions
+
+
+def _device() -> str:
+    """Torch device used for training, or 'unknown' without torch."""
+    try:
+        import torch
+    except ImportError:
+        return "unknown"
+    return "cuda" if torch.cuda.is_available() else "cpu"
+
+
 def _capture_rng_state() -> dict:
     """Snapshot the Python/NumPy/Torch RNG states."""
     state: dict = {
@@ -364,6 +405,9 @@ def run_single(
         "records_path": str(records_path),
         "optimizer_class": type(optimizer).__name__,
         "settings_fingerprint": settings_fingerprint,
+        "git_commit": _git_commit(),
+        "package_versions": _package_versions(),
+        "device": _device(),
         "rewards": [float(value) for value in recording_backend.rewards],
         "best_topology": _to_jsonable(best_topology),
     }

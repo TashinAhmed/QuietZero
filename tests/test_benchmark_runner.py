@@ -603,3 +603,20 @@ def test_run_single_rejects_unknown_preset(tmp_path):
     )
     with pytest.raises(ValueError, match="Unknown preset"):
         run_single(spec, datasets, tmp_path, backend=FakeBackend(), resume=True)
+
+
+def test_summary_records_run_metadata(tmp_path):
+    """Summaries carry git commit, package versions and device metadata."""
+    import platform
+
+    datasets = {"search": _make_dataset(), "final": _make_dataset(1)}
+    spec = RunSpec(
+        dataset="mnist", method="random", seed=0, budget=3,
+        preset="pilot", search_epochs=1,
+    )
+    summary = run_single(spec, datasets, tmp_path, backend=FakeBackend(), resume=False)
+    assert isinstance(summary["git_commit"], str) and len(summary["git_commit"]) == 40
+    versions = summary["package_versions"]
+    assert versions["python"] == platform.python_version()
+    assert versions["torch"] is not None and versions["numpy"] is not None
+    assert summary["device"] in ("cpu", "cuda")

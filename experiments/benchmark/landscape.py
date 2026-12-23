@@ -81,14 +81,23 @@ def run_landscape_probes(
     base_fitness = []
     neighbor_fitness = []
     diffs = []
+    local_optima = 0
+    n_bases = 0
     for _ in range(int(n_base)):
         base = uniform_choice_tuple(schema, rng)
         base_value = float(evaluate_fn(base))
+        n_bases += 1
+        best_neighbor = -np.inf
         for neighbor in neighbor_choices(base, schema):
             neighbor_value = float(evaluate_fn(neighbor))
             base_fitness.append(base_value)
             neighbor_fitness.append(neighbor_value)
             diffs.append(abs(neighbor_value - base_value))
+            best_neighbor = max(best_neighbor, neighbor_value)
+        # A base is a local optimum when no neighbour is strictly better
+        # (equal-fitness neighbours count as the same plateau).
+        if base_value >= best_neighbor:
+            local_optima += 1
 
     if random_fitness:
         mean_random_fitness = float(np.mean(random_fitness))
@@ -109,6 +118,11 @@ def run_landscape_probes(
 
     neighbor_correlation_pearson = _safe_pearson(base_fitness, neighbor_fitness)
     neighbor_correlation_spearman = _safe_spearman(base_fitness, neighbor_fitness)
+
+    if n_bases:
+        local_optima_fraction = float(local_optima / n_bases)
+    else:
+        local_optima_fraction = 0.0
 
     if random_fitness:
         best_index = int(np.argmax(np.asarray(random_fitness, dtype=float)))
@@ -134,6 +148,7 @@ def run_landscape_probes(
         "neighbor_correlation_spearman": neighbor_correlation_spearman,
         "roughness": roughness,
         "neutrality_fraction": neutrality_fraction,
+        "local_optima_fraction": local_optima_fraction,
         "fitness_distance_correlation": fitness_distance_correlation,
         "neighbor_pairs": int(len(diffs)),
     }

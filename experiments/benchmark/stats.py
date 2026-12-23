@@ -12,6 +12,7 @@ __all__ = [
     "bootstrap_ci",
     "cliffs_delta",
     "friedman_test",
+    "spearman_permutation",
     "wilcoxon_posthoc",
 ]
 
@@ -163,3 +164,49 @@ def wilcoxon_posthoc(
         row["pvalue_holm"] = float(pvalue_holm)
         row["significant"] = bool(pvalue_holm < float(alpha))
     return rows
+
+
+def spearman_permutation(
+    x: Sequence[float],
+    y: Sequence[float],
+    n_perm: int = 1000,
+    seed: int = 0,
+) -> dict:
+    """Two-sided Spearman correlation with a permutation p-value.
+
+    Pairs are permuted on ``y`` (``n_perm`` shuffles from a seeded
+    ``np.random.RandomState``); the p-value is ``(count + 1) / (n_perm + 1)``
+    where ``count`` is the number of permutations whose |rho| is at least the
+    observed |rho|. Zero-variance or non-finite inputs yield
+    ``{"statistic": 0.0, "pvalue": 1.0}`` instead of NaN.
+    """
+    x_arr = np.asarray(list(x), dtype=float)
+    y_arr = np.asarray(list(y), dtype=float)
+    if x_arr.size < 2 or y_arr.size < 2:
+        raise ValueError("spearman_permutation needs at least 2 paired samples")
+    if x_arr.size != y_arr.size:
+        raise ValueError("x and y must have equal length")
+
+    # Guard zero variance BEFORE calling scipy to avoid ConstantInputWarning.
+    if np.std(x_arr) == 0.0 or np.std(y_arr) == 0.0:
+        return {"statistic": 0.0, "pvalue": 1.0, "n_perm": int(n_perm), "n": int(x_arr.size)}
+    rho = float(scipy_stats.spearmanr(x_arr, y_arr)[0])
+    if not np.isfinite(rho):
+        return {"statistic": 0.0, "pvalue": 1.0, "n_perm": int(n_perm), "n": int(x_arr.size)}
+
+    rng = np.random.RandomState(int(seed))
+    count = 0
+    for _ in range(int(n_perm)):
+        permuted = y_arr[rng.permutation(y_arr.size)]
+        rho_perm = float(scipy_stats.spearmanr(x_arr, permuted)[0])
+        if not np.isfinite(rho_perm):
+            continue
+        if abs(rho_perm) >= abs(rho) - 1e-12:
+            count += 1
+    pvalue = (count + 1) / (int(n_perm) + 1)
+    return {
+        "statistic": rho,
+        "pvalue": float(pvalue),
+        "n_perm": int(n_perm),
+        "n": int(x_arr.size),
+    }

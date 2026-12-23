@@ -722,8 +722,9 @@ the best-so-far update count.
 
 \paragraph{Landscape.} From the E2 probes we compute random-fitness statistics,
 1-step neighbour correlations (Pearson and Spearman), roughness (mean absolute
-fitness difference over the 16 single-coordinate neighbours) and the neutrality
-fraction (share of neighbours with $|\Delta| \le 10^{-12}$).
+fitness difference over the 16 single-coordinate neighbours), the neutrality
+fraction (share of neighbours with $|\Delta| \le 10^{-12}$) and the local-optima
+fraction (share of base architectures with no strictly better neighbour).
 
 \paragraph{Statistics.} All tests are per dataset with n = 10 seeds, and every
 seed is reported. We use the Friedman omnibus test across methods per dataset
@@ -1161,11 +1162,13 @@ are openly available at
 results, configurations, seeds, raw logs and analysis scripts are reproducible
 from that repository: every protocol constant is fixed in the configuration
 described in Section~\ref{sec:protocol}, the harness records one JSONL line per
-candidate evaluation together with a summary per run, and the per-dataset
+candidate evaluation together with a summary per run (with git commit, package
+versions and device recorded per run), and the per-dataset
 tables in this manuscript are generated from those logs by
 \texttt{experiments/benchmark/report.py} rather than entered by hand. The
-figure- and permutation-analysis scripts used for the remaining tables and
-figures accompany the populated results in the same repository.
+analysis script (\texttt{experiments/benchmark/analyze.py}) produces the
+behaviour metrics, the convergence figures and the placeholder census used to
+fill the remaining tables and figures.
 \PH{Archival DOI or URL (e.g.\ Zenodo) to be added after release}
 
 \section*{AI-Use Disclosure}

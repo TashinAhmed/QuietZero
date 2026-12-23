@@ -231,6 +231,32 @@ dataset and method. `write_tables(summaries, out_dir, preset=None)` writes
 aggregate one scalar per completed run (the retraining mean), so `n` counts
 independent search runs rather than pooled retraining seeds.
 
+### Post-run analysis (manuscript update pass)
+
+```python
+from deepswarm.encoding import EncodingSchema
+from experiments.benchmark.analyze import (
+    export_curves, per_run_behavior, placeholder_report,
+)
+from experiments.benchmark.config import S1_SEARCH_SPACE
+
+schema = EncodingSchema(S1_SEARCH_SPACE)
+jsonl_paths = sorted((Path("experiments/results_v2") / "raw").rglob("seed*.jsonl"))
+
+behavior = per_run_behavior(jsonl_paths, schema)          # per-run dynamics metrics
+curves_pdf = export_curves(jsonl_paths, "experiments/results_v2/report/curves.pdf")
+census = placeholder_report("paper_revised.tex", "experiments/results_v2")
+# census["n_placeholders"], census["unique_placeholders"], census["complete_runs"]:
+# replace a \PH{...} only when the artifact that fills it exists.
+```
+
+`behavior_metrics_from_records(records, schema)` computes one run's unique
+fraction, mean pairwise Hamming distance, normalized per-dimension entropy and
+best-so-far update count; `export_curves` renders one best-so-far validation
+curve per run (Agg backend, headless-safe); `placeholder_report` strips LaTeX
+comments and lists every `\PH{...}` in the manuscript alongside the completed
+run summaries.
+
 ## Environment and dependencies
 
 - Python 3.11.

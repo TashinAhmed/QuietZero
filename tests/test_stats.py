@@ -5,6 +5,7 @@ from experiments.benchmark.stats import (
     bootstrap_ci,
     cliffs_delta,
     friedman_test,
+    spearman_permutation,
     wilcoxon_posthoc,
 )
 
@@ -168,3 +169,29 @@ def test_wilcoxon_posthoc_alternative_greater():
     assert one_sided[0]["pvalue_raw"] < 0.05
     assert one_sided[0]["pvalue_raw"] <= two_sided[0]["pvalue_raw"]
     assert two_sided[0]["significant"] is True
+
+
+def test_spearman_permutation_detects_monotone_signal():
+    x = list(range(10))
+    y = [3.0 * v + 1.0 for v in x]
+    result = spearman_permutation(x, y, n_perm=199, seed=0)
+    assert result["statistic"] == pytest.approx(1.0)
+    assert 0.0 < result["pvalue"] <= 1.0 / (199 + 1) * 2 + 1e-9
+    assert result["n_perm"] == 199
+
+
+def test_spearman_permutation_null_is_not_significant():
+    rng = np.random.RandomState(0)
+    x = list(range(50))
+    y = list(rng.rand(50))
+    result = spearman_permutation(x, y, n_perm=999, seed=1)
+    assert abs(result["statistic"]) <= 0.5
+    assert result["pvalue"] > 0.01
+
+
+def test_spearman_permutation_guards():
+    with pytest.raises(ValueError):
+        spearman_permutation([1.0, 2.0], [1.0])
+    # Zero-variance input -> undefined correlation, reported as (0.0, 1.0).
+    result = spearman_permutation([1.0, 1.0, 1.0], [1.0, 2.0, 3.0], seed=0)
+    assert result["statistic"] == 0.0 and result["pvalue"] == 1.0

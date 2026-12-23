@@ -84,6 +84,11 @@ The same suite is callable from Python:
 - `run_suite(preset_name, output_dir, datasets=None, methods=None, seeds=None, dataset_loader=None, backend_factory=None, resume=True, smoke=False, dataset_names=None)`;
 - `run_single(spec, datasets, output_dir, backend=None, resume=True)` with
   `RunSpec(dataset, method, seed, budget, space="S1", population=10, preset="core", search_epochs=None)`.
+- Post-run analysis (`experiments/benchmark/analyze.py`):
+  `per_run_behavior(jsonl_paths, schema)` (behaviour metrics per run),
+  `export_curves(jsonl_paths, out_path)` (best-so-far convergence figure),
+  and `placeholder_report(paper_path, results_dir)` (enumerates the
+  manuscript's `\PH{...}` placeholders against completed runs).
 
 ### Phases without a CLI subcommand
 
@@ -528,9 +533,9 @@ From `run_landscape_probes` and its return value:
   (`roughness`).
 - **Neutrality fraction**: fraction of neighbours with `|Δ| <= 1e-12`
   (`neutrality_fraction`; tolerance `_NEUTRALITY_TOL = 1e-12`).
-- **Local-optima fraction**: fraction of base architectures whose fitness is
-  strictly greater than all 16 neighbours. The current `run_landscape_probes`
-  does not return it (see `## Deviations`).
+- **Local-optima fraction**: fraction of base architectures with no strictly
+  better neighbour (equal-fitness neighbours count as the same plateau)
+  (`local_optima_fraction`, returned by `run_landscape_probes`).
 - **Fitness-distance correlation** (returned as an extra diagnostic).
 
 ### Cost (E1 JSONL + E6)
@@ -560,8 +565,9 @@ from E6 (`mean_seconds`, `per_eval_seconds`).
   one `wilcoxon_posthoc(..., control="random")` call (9 comparisons at the
   core preset), which is separate from the 45-comparison two-sided family.
 - Spearman correlations with permutation p-values for mechanism analyses,
-  explicitly labelled exploratory (computed by the analysis script; see
-  `## Deviations`).
+  explicitly labelled exploratory (`spearman_permutation(x, y, n_perm, seed)`
+  in `stats.py`; two-sided p-value from seeded y-permutations with the
+  `(count + 1) / (n_perm + 1)` correction).
 
 n = 10 seeds, all seeds reported (no cherry-picking). The **primary outcome is
 pre-specified as best validation accuracy at B**; final test accuracy is
@@ -679,30 +685,19 @@ implementation is authoritative for what is described above.
    official training set; because the 2,000 validation examples are drawn from
    that same set, this is exactly their union - no samples outside the
    official training set are added.
-2. **Local-optima fraction.** The design lists it among the E2 landscape
-   metrics, but `landscape.run_landscape_probes` does not compute or return it
-   (it returns random fitness statistics, neighbour correlations, roughness,
-   neutrality fraction, fitness-distance correlation and a neighbour-pair
-   count). Deriving it needs an extension that returns per-base neighbour
-   fitness; until then only the returned metrics are reported.
-3. **Spearman permutation p-values.** The design asks for permutation
-   p-values for the exploratory correlation analyses, but
-   `experiments/benchmark/stats.py` exposes only `bootstrap_ci`,
-   `cliffs_delta`, `friedman_test` and `wilcoxon_posthoc`. The permutation
-   p-values must be computed by the analysis script; no such script exists in
-   the harness yet.
-4. **Run metadata.** The design asks for git commit, package versions and
-   device in the run metadata; the runner's summary records the settings
-   fingerprint, optimizer class and timing, but not those three fields. They
-   are recorded externally next to the results until the runner is extended.
-5. **E6 fixed-reference-architecture variant.** The design's E6 lists a dummy
+2. **E6 fixed-reference-architecture variant.** The design's E6 lists a dummy
    zero-cost evaluator and a fixed reference architecture as overhead
    reference points; the harness (`overhead.measure_optimizer_overhead`) and
    the matrix above cover the optimizer-only dummy-evaluator variant. The
    fixed-architecture variant is a candidate extension for the results phase
    and is not pre-specified here.
-6. **Aligned-rank cross-dataset summary.** The design mentions an aligned-rank
+3. **Aligned-rank cross-dataset summary.** The design mentions an aligned-rank
    summary across datasets as an alternative to per-dataset Friedman; the
    harness exposes no aligned-rank helper, so it would be computed by the
    analysis script (or reported per dataset only). Not implemented in the
    current harness.
+
+Resolved during implementation (no longer deviations): the local-optima
+fraction is returned by `run_landscape_probes` (`local_optima_fraction`);
+Spearman permutation p-values are provided by `stats.spearman_permutation`; and
+run summaries now record `git_commit`, `package_versions` and `device`.
